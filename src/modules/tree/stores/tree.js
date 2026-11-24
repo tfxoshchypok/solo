@@ -5,7 +5,7 @@
 // change goes through treeOps, which returns a new frozen map, so `commit()` on the history handle
 // costs a reference rather than a deep clone — that is why `clone: false` is correct here (R5).
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useManualRefHistory } from '@vueuse/core'
 import { freeze } from 'immer'
 import { childrenKindAfter } from '../engine/homogeneity.js'
@@ -21,14 +21,23 @@ import {
   setConsumerZone,
   setConsumerCopyValue,
   setCableSection as setCableSectionOn,
+  setCalculatedEntries,
   wrapChildrenInPanel,
 } from '../engine/treeOps.js'
 import {
   setBuySeparately as setBuySeparatelyOn,
   setIncomingDeviceMark as setIncomingDeviceMarkOn,
+  setPanelFeedPhases as setPanelFeedPhasesOn,
   setPanelOverride as setPanelOverrideOn,
   setProjectProperty as setProjectPropertyOn,
 } from '../engine/panelProperties.js'
+import {
+  LINE_FIELDS,
+  PANEL_FIELDS,
+  autoValues,
+  calculateProject,
+} from '../engine/panelCalculation.js'
+import { ROW_FIELDS, ownRows, rowValue, rowsOf, withOwnRows } from '../engine/calculatedRows.js'
 
 /** Steps of undo history kept. 100 snapshots of a 500-node map is a few megabytes (R5). */
 export const HISTORY_CAPACITY = 100
@@ -51,6 +60,7 @@ export function createEmptyTree(name = 'Ввід') {
             supplyPhases: null,
             moduleReservePct: null,
             separateRcdMode: null,
+            useGroupRcds: null,
             maxLinesPerGroupRcd: null,
             neutralBreak: null,
             selectiveFeederRcd: null,
@@ -74,6 +84,170 @@ export const useTreeStore = defineStore('tree', () => {
   const root = computed(() => nodes.value[rootId.value])
   const selected = computed(() => (selectedId.value ? nodes.value[selectedId.value] : null))
   const nodeCount = computed(() => Object.keys(nodes.value).length)
+
+  /**
+   * Every panel calculated from the tree and the reference tables. A calculated field the
+   * electrician did not fix shows this and follows it; a fixed one keeps its value (004/FR-019).
+   */
+  const results = computed(() =>
+    calculateProject(nodes.value, rootId.value, useReferenceTablesStore().tables),
+  )
+  /** What the calculation gives each calculated field now. */
+  const calculation = computed(() => autoValues(nodes.value, results.value))
+
+  const isRows = (field) => ROW_FIELDS.includes(field)
+  /** A list's entry: the calculation's value, and the fixed rows when there are any. */
+  const listEntry = (value, own) =>
+    Object.keys(own).length ? { value, fixed: false, own } : { value, fixed: false }
+
+  /**
+   * A calculated field as shown: a fixed value, or the calculation's as the project holds it; a list
+   * with its fixed rows put over the calculation's.
+   */
+  function shownValue(nodeId, field) {
+    const entry = nodes.value[nodeId]?.calculated?.[field]
+    const value = entry ? entry.value : (calculation.value[nodeId]?.[field] ?? null)
+    return isRows(field) ? withOwnRows(field, value, ownRows(field, entry)) : value
+  }
+
+  const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+
+  // The calculation at the last check: a fixed value is proposed only when a change moves the
+  // calculation's value, so a value the electrician fixed is not asked about again and again.
+  let checkedValues = null
+  // Set while the store itself replaces `nodes`, so the watch below leaves that change to the caller.
+  let applying = false
+  /** The fixed values waiting for the electrician's decision: a field, or one row of a list. */
+  const pendingKeys = ref([])
+  const keyOf = (nodeId, field, row = null) => JSON.stringify([nodeId, field, row])
+
+  function addPending(keys) {
+    if (keys.length) pendingKeys.value = [...new Set([...pendingKeys.value, ...keys])]
+  }
+
+  function dropPending(keys) {
+    const gone = new Set(keys)
+    pendingKeys.value = pendingKeys.value.filter((key) => !gone.has(key))
+  }
+
+  /**
+   * What the latest change moved in the calculation. A value not fixed takes the calculation's, so the
+   * project always holds what is shown; a fixed value, or a fixed row of a list, the change moved away
+   * from is flagged for the electrician. A value nothing moved stays as it is, as the file saved it
+   * (004/FR-019, 004/FR-020).
+   */
+  function check() {
+    const now = calculation.value
+    const flagged = []
+    const updates = []
+    for (const [nodeId, fields] of Object.entries(now)) {
+      for (const [field, value] of Object.entries(fields)) {
+        const entry = nodes.value[nodeId].calculated[field]
+        const before = checkedValues?.[nodeId]?.[field]
+        const moved = !checkedValues?.[nodeId] || !same(before, value)
+        if (!isRows(field)) {
+          if (entry?.fixed) {
+            if (moved && !same(entry.value, value)) flagged.push(keyOf(nodeId, field))
+          } else if ((moved || !entry) && !(entry && same(entry.value, value))) {
+            updates.push({ nodeId, field, entry: { value, fixed: false } })
+          }
+          continue
+        }
+        const own = ownRows(field, entry)
+        for (const [row, kept] of Object.entries(own)) {
+          const given = rowValue(field, value, row)
+          const rowMoved = !checkedValues?.[nodeId] || rowValue(field, before, row) !== given
+          if (rowMoved && kept !== given) flagged.push(keyOf(nodeId, field, row))
+        }
+        // An entry that fixed a whole list becomes the calculation's value with every row fixed.
+        const whole = entry?.fixed && !entry.own
+        if (!entry || whole || (moved && !same(entry.value, value))) {
+          updates.push({ nodeId, field, entry: listEntry(value, own) })
+        }
+      }
+    }
+    checkedValues = now
+    return { flagged, updates }
+  }
+
+  /** Writes the calculation's values into the fields not fixed, outside any undo step. */
+  function writeUpdates(updates) {
+    if (!updates.length) return
+    applying = true
+    try {
+      nodes.value = setCalculatedEntries(nodes.value, updates)
+    } finally {
+      applying = false
+    }
+  }
+
+  /**
+   * The proposals waiting for a decision, one group per panel: its own fields and the line fields of
+   * its consumers and sub-panels, each fixed value or fixed row beside the calculation's.
+   */
+  const proposals = computed(() => {
+    const groups = new Map()
+    for (const key of pendingKeys.value) {
+      const [nodeId, field, row] = JSON.parse(key)
+      const node = nodes.value[nodeId]
+      const entry = node?.calculated[field]
+      if (!entry) continue
+      const given = calculation.value[nodeId]?.[field] ?? null
+      let current
+      let proposed
+      if (row === null) {
+        if (!entry.fixed) continue
+        current = entry.value
+        proposed = given
+      } else {
+        const own = ownRows(field, entry)
+        if (!(row in own)) continue
+        current = own[row]
+        proposed = rowValue(field, given, row)
+      }
+      if (same(current, proposed)) continue
+      const panelId = PANEL_FIELDS.includes(field) ? nodeId : node.parentId
+      if (!groups.has(panelId)) {
+        groups.set(panelId, { panelId, panelName: nodes.value[panelId].name, rows: [] })
+      }
+      groups.get(panelId).rows.push({
+        key,
+        nodeId,
+        nodeName: node.name,
+        field,
+        row,
+        current,
+        proposed,
+        // The list the row belongs to, as the calculation gives it, to name the row by.
+        list: row === null ? null : (given ?? entry.value),
+      })
+    }
+    return [...groups.values()]
+  })
+
+  // An undo or a redo brings back the values as they were; what it moves in a fixed value waits for
+  // the electrician like any other change.
+  watch(
+    nodes,
+    () => {
+      if (applying) return
+      addPending(check().flagged)
+    },
+    { flush: 'sync' },
+  )
+
+  // An edit of the reference tables is a change too: the values not fixed follow it, and what it moves
+  // in a fixed value waits for the electrician.
+  watch(
+    () => useReferenceTablesStore().tables,
+    () => {
+      if (applying) return
+      const { flagged, updates } = check()
+      writeUpdates(updates)
+      addPending(flagged)
+    },
+    { flush: 'sync' },
+  )
 
   /**
    * The nested array `n-tree` wants. `children` is derived here and never stored, so `childIds`
@@ -102,10 +276,31 @@ export const useTreeStore = defineStore('tree', () => {
     return built ? [built] : []
   })
 
-  /** Replaces the whole tree — used by project load and by "new project". */
+  /**
+   * Replaces the whole tree — used by project load and by "new project". Every value the file holds
+   * is shown as it was saved, nothing calculated again; only a field it leaves empty, as a file
+   * written before the calculation did, is filled. A change made afterwards moves the values not
+   * fixed (004/FR-020).
+   */
   function setTree({ nodes: nextNodes, rootId: nextRootId }) {
-    nodes.value = freeze(nextNodes, true)
-    rootId.value = nextRootId
+    applying = true
+    try {
+      rootId.value = nextRootId
+      nodes.value = freeze(nextNodes, true)
+      const empty = []
+      for (const [nodeId, fields] of Object.entries(calculation.value)) {
+        for (const [field, value] of Object.entries(fields)) {
+          if (!nodes.value[nodeId].calculated[field]) {
+            empty.push({ nodeId, field, entry: { value, fixed: false } })
+          }
+        }
+      }
+      if (empty.length) nodes.value = setCalculatedEntries(nodes.value, empty)
+      checkedValues = calculation.value
+      pendingKeys.value = []
+    } finally {
+      applying = false
+    }
     selectedId.value = nextRootId
     expandedIds.value = [nextRootId]
     // `commit()` before `clear()`, and in that order: `clear()` empties both stacks but leaves the
@@ -131,8 +326,141 @@ export const useTreeStore = defineStore('tree', () => {
    * it and offer the fix without first undoing anything (FR-011, FR-015).
    */
   function apply(nextNodes) {
-    nodes.value = nextNodes
+    applying = true
+    try {
+      nodes.value = nextNodes
+      // The values not fixed take the calculation's in the same undo step.
+      const { flagged, updates } = check()
+      if (updates.length) nodes.value = setCalculatedEntries(nodes.value, updates)
+      addPending(flagged)
+    } finally {
+      applying = false
+    }
     history.commit()
+  }
+
+  // A value chosen in a window may come wrapped by Vue's reactivity; the tree holds plain data.
+  const plain = (value) =>
+    value === null || value === undefined ? null : JSON.parse(JSON.stringify(value))
+  const fixedEntry = (value) => ({ value: plain(value), fixed: true })
+
+  /** A list's entry with rows fixed (`sets`) and rows given back to the calculation (`resets`). */
+  function rowsEntry(nodeId, field, sets = {}, resets = []) {
+    const entry = nodes.value[nodeId].calculated[field]
+    const own = { ...ownRows(field, entry), ...plain(sets) }
+    for (const row of resets) delete own[row]
+    const value =
+      entry && !(entry.fixed && !entry.own) ? entry.value : calculation.value[nodeId][field]
+    return listEntry(value, own)
+  }
+
+  /**
+   * Fixes a panel's proposals as the electrician accepted them, each the calculation's value or the
+   * one they chose over it in `values` (by key); one undo step.
+   */
+  function acceptProposals(panelId, values = {}) {
+    const group = proposals.value.find((candidate) => candidate.panelId === panelId)
+    if (!group) return
+    dropPending(group.rows.map((row) => row.key))
+    const fields = []
+    const lists = new Map()
+    for (const { key, nodeId, field, row, proposed } of group.rows) {
+      const value = key in values ? values[key] : proposed
+      if (row === null) {
+        fields.push({ nodeId, field, entry: fixedEntry(value) })
+        continue
+      }
+      const list = JSON.stringify([nodeId, field])
+      if (!lists.has(list)) lists.set(list, {})
+      lists.get(list)[row] = value
+    }
+    for (const [list, sets] of lists) {
+      const [nodeId, field] = JSON.parse(list)
+      fields.push({ nodeId, field, entry: rowsEntry(nodeId, field, sets) })
+    }
+    apply(setCalculatedEntries(nodes.value, fields))
+  }
+
+  /** Leaves a panel's fixed values as they are. */
+  function keepProposals(panelId) {
+    const group = proposals.value.find((candidate) => candidate.panelId === panelId)
+    if (group) dropPending(group.rows.map((row) => row.key))
+  }
+
+  function keepAllProposals() {
+    pendingKeys.value = []
+  }
+
+  /** A calculated value the electrician chose by hand: it is fixed; one undo step (004/FR-019). */
+  function setCalculated(nodeId, field, value) {
+    dropPending([keyOf(nodeId, field)])
+    apply(setCalculatedEntries(nodes.value, [{ nodeId, field, entry: fixedEntry(value) }]))
+  }
+
+  /**
+   * Rows of a list the electrician set by hand, by row name: each is fixed, the others follow the
+   * calculation; one undo step (004/FR-019).
+   */
+  function setCalculatedRows(nodeId, field, sets) {
+    dropPending(Object.keys(sets).map((row) => keyOf(nodeId, field, row)))
+    apply(
+      setCalculatedEntries(nodes.value, [{ nodeId, field, entry: rowsEntry(nodeId, field, sets) }]),
+    )
+  }
+
+  /** «Скинути»: the field, or one row of a list, follows the calculation again; one undo step. */
+  function resetCalculated(nodeId, field, row = null) {
+    dropPending([keyOf(nodeId, field, row)])
+    const entry = row === null ? null : rowsEntry(nodeId, field, {}, [row])
+    apply(setCalculatedEntries(nodes.value, [{ nodeId, field, entry }]))
+  }
+
+  /**
+   * «Зафіксувати»: the panel's enclosure, every row of its device composition and accessory
+   * quantities, and the group RCD and phase of each of its lines, are fixed as they are shown; one
+   * undo step.
+   */
+  function fixPanel(panelId) {
+    const panel = nodes.value[panelId]
+    const targets = [
+      ...PANEL_FIELDS.map((field) => [panelId, field]),
+      ...panel.childIds.flatMap((lineId) => LINE_FIELDS.map((field) => [lineId, field])),
+    ]
+    const entries = []
+    for (const [nodeId, field] of targets) {
+      const entry = nodes.value[nodeId].calculated[field]
+      if (isRows(field)) {
+        const own = ownRows(field, entry)
+        const sets = Object.fromEntries(
+          rowsOf(field, shownValue(nodeId, field))
+            .filter(({ key }) => !(key in own))
+            .map(({ key, value }) => [key, value]),
+        )
+        if (Object.keys(sets).length)
+          entries.push({ nodeId, field, entry: rowsEntry(nodeId, field, sets) })
+      } else if (!entry?.fixed) {
+        entries.push({ nodeId, field, entry: fixedEntry(shownValue(nodeId, field)) })
+      }
+    }
+    if (entries.length) apply(setCalculatedEntries(nodes.value, entries))
+  }
+
+  /** On request: proposes every fixed value, or fixed row, the calculation would now give otherwise. */
+  function checkAll() {
+    const keys = []
+    for (const [nodeId, fields] of Object.entries(calculation.value)) {
+      for (const [field, value] of Object.entries(fields)) {
+        const entry = nodes.value[nodeId].calculated[field]
+        if (!isRows(field)) {
+          if (entry?.fixed && !same(entry.value, value)) keys.push(keyOf(nodeId, field))
+          continue
+        }
+        for (const [row, kept] of Object.entries(ownRows(field, entry))) {
+          if (kept !== rowValue(field, value, row)) keys.push(keyOf(nodeId, field, row))
+        }
+      }
+    }
+    addPending(keys)
   }
 
   /** The rows a new panel copies, as the table stands at this moment (003/FR-009). */
@@ -192,6 +520,11 @@ export const useTreeStore = defineStore('tree', () => {
   /** A panel's own value, set or reset with `null`; one undo step (003/FR-006, 003/FR-021). */
   function setPanelOverride(nodeId, key, value) {
     apply(setPanelOverrideOn(nodes.value, nodeId, key, value))
+  }
+
+  /** A panel's own «Фазність вводу», set or cleared with `null`; one undo step (004/FR-023). */
+  function setPanelFeedPhases(nodeId, value) {
+    apply(setPanelFeedPhasesOn(nodes.value, nodeId, value))
   }
 
   /** One «встановлювати» mark of a panel; one undo step (003/FR-010, 003/FR-021). */
@@ -300,6 +633,18 @@ export const useTreeStore = defineStore('tree', () => {
     root,
     selected,
     nodeCount,
+    results,
+    calculation,
+    shownValue,
+    proposals,
+    acceptProposals,
+    keepProposals,
+    keepAllProposals,
+    setCalculated,
+    setCalculatedRows,
+    resetCalculated,
+    fixPanel,
+    checkAll,
     nestedOptions,
     history,
     setTree,
@@ -316,6 +661,7 @@ export const useTreeStore = defineStore('tree', () => {
     setCableSection,
     setProjectProperty,
     setPanelOverride,
+    setPanelFeedPhases,
     setIncomingDeviceMark,
     setBuySeparately,
     wrapConsumersAndAdd,

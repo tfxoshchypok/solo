@@ -224,7 +224,9 @@ describe('the 003 tables (003/FR-016, 003/FR-017)', () => {
     const tables = shipped()
     const size = tables.enclosureSizes[0]
     for (const value of [0, 1.5, -1]) {
-      const error = refusalOf(() => updateCell(tables, 'enclosureSizes', size.id, 'rowCount', value))
+      const error = refusalOf(() =>
+        updateCell(tables, 'enclosureSizes', size.id, 'rowCount', value),
+      )
       expect(error, String(value)).toBeInstanceOf(TableRuleError)
       expect(error.code).toBe('notACount')
       expect(error.message).toBe('Тут має бути ціле число, не менше 1.')

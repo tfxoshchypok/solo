@@ -49,14 +49,15 @@ describe('useKeyboardTree reaches every editing action without a pointer (FR-030
   it('undoes and redoes with Ctrl+Z and Ctrl+Shift+Z (FR-011)', () => {
     const store = useTreeStore()
     mountKeyboard()
-    store.rename(store.rootId, 'Головний ввід')
-    expect(store.nodes[store.rootId].name).toBe('Головний ввід')
+    const panelId = store.add({ parentId: store.rootId, kind: 'panel', name: 'Кухня' })
+    store.rename(panelId, 'Кухня і їдальня')
+    expect(store.nodes[panelId].name).toBe('Кухня і їдальня')
 
     press('z', { ctrlKey: true })
-    expect(store.nodes[store.rootId].name).toBe('Ввід')
+    expect(store.nodes[panelId].name).toBe('Кухня')
 
     press('z', { ctrlKey: true, shiftKey: true })
-    expect(store.nodes[store.rootId].name).toBe('Головний ввід')
+    expect(store.nodes[panelId].name).toBe('Кухня і їдальня')
   })
 
   it('reorders among siblings with Alt+Up and Alt+Down (FR-006)', () => {

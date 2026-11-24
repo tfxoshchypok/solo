@@ -25,7 +25,7 @@ unchanged:
     { "id": "dw-8a20c5e1-4f93-4d6b-b2a7-91e0d3c6f548", "name": "1P+N", "widthModules": 2 }
   ],
   "incomingDevices": [
-    { "id": "iw-51d7a0b8-2e6c-4a19-8f35-c7b4e9d20a16", "name": "Лічильник", "width1ph": 6, "width3ph": 8 }
+    { "id": "iw-51d7a0b8-2e6c-4a19-8f35-c7b4e9d20a16", "name": "Рубильник", "width1ph": 2, "width3ph": 4 }
   ]
 }
 ```

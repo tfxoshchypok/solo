@@ -383,7 +383,12 @@ describe('structural validation beyond the schema (contracts/project-file.md)', 
 describe('the file keeps the project properties, the panel keys and the calculated fields (003/FR-019, 003/FR-020, 003/FR-009, 003/SC-004)', () => {
   const relay = incomingDeviceRow({ id: 'iw-relay', name: 'Реле напруги' })
   const ups = incomingDeviceRow({ id: 'iw-ups', name: 'Блок АВР', width1ph: 3, width3ph: 5 })
-  const meter = incomingDeviceRow({ id: 'iw-meter', name: 'Лічильник', width1ph: 6, width3ph: 8 })
+  const isolator = incomingDeviceRow({
+    id: 'iw-isolator',
+    name: 'Рубильник',
+    width1ph: 2,
+    width3ph: 4,
+  })
 
   /** Entry → main panel → sub-panel → consumers, each 003 key partly set and partly empty. */
   function propertiesProject() {
@@ -401,7 +406,7 @@ describe('the file keeps the project properties, the panel keys and the calculat
           incomingDevices: [
             { ...relay, install: true },
             { ...ups, install: false },
-            { ...meter, install: false },
+            { ...isolator, install: false },
           ],
           buySeparately: { combBusbars: true, blankingPlates: true },
           children: [
@@ -435,10 +440,10 @@ describe('the file keeps the project properties, the panel keys and the calculat
   })
 
   it('opens a panel’s copy as the file has it, whatever the local table holds', async () => {
-    const localMeter = builtin.incomingDevices.find((row) => row.name === 'Лічильник')
+    const localIsolator = builtin.incomingDevices.find((row) => row.name === 'Рубильник')
     const copy = [
       { ...ups, install: true },
-      { ...localMeter, width1ph: 5, width3ph: 7, install: true },
+      { ...localIsolator, width1ph: 5, width3ph: 7, install: true },
     ]
     await writeProject(PATH, (project) => {
       project.nodes[1].incomingDevices = copy
@@ -447,7 +452,7 @@ describe('the file keeps the project properties, the panel keys and the calculat
 
     const { project } = await ProjectFileService.load(PATH)
     expect(project.nodes[1].incomingDevices).toEqual(copy)
-    expect(project.nodes[1].incomingDevices[1].width1ph).not.toBe(localMeter.width1ph)
+    expect(project.nodes[1].incomingDevices[1].width1ph).not.toBe(localIsolator.width1ph)
   })
 
   it('refuses a file whose entry has no project properties, naming the key', async () => {

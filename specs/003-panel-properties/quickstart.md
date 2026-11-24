@@ -62,25 +62,25 @@ npm run neu:dev     # the desktop window
 ## Q3 — Marks (User Story 3)
 
 1. Select «Поверх 1». Expected:
-   - «Встановлювати» lists Реле напруги, ОПН, Лічильник and Рубильник;
+   - «Встановлювати» lists Реле напруги, ОПН and Рубильник;
    - «Купувати окремо» lists N-шини, PE-шина, Гребінчасті шини, Кабельні вводи and Заглушки;
    - every mark is cleared.
-2. Tick Реле напруги, ОПН and Лічильник, then Гребінчасті шини and Заглушки. Expected: «Поверх 2» is
+2. Tick Реле напруги and Рубильник, then Гребінчасті шини and Заглушки. Expected: «Поверх 2» is
    unchanged. Ctrl+Z clears Заглушки, and Ctrl+Shift+Z sets it again.
-3. In «Довідники» → «Ввідні апарати», add «Перемикач мережа-генератор» and delete «Лічильник». Back in
+3. In «Довідники» → «Ввідні апарати», add «Перемикач мережа-генератор» and delete «Рубильник». Back in
    «Дерево»:
-   - «Поверх 1» still lists its four devices, with Лічильник ticked;
-   - a new panel lists Реле напруги, ОПН, Рубильник and Перемикач мережа-генератор, all cleared.
+   - «Поверх 1» still lists its three devices, with Рубильник ticked;
+   - a new panel lists Реле напруги, ОПН and Перемикач мережа-генератор, all cleared.
 
 ## Q4 — The three new tables (User Story 4)
 
 1. On a fresh installation, open «Довідники». Expected: five tabs.
    - «Типорозміри корпусів» has 16 rows, 12×1 … 24×4.
    - «Ширина за полюсністю» has 1P 1, 1P+N 2, 2P 2, 3P 3 and 4P 4.
-   - «Ввідні апарати» has the four devices with 2/4, 2/4, 6/8 and 2/4.
+   - «Ввідні апарати» has the three devices, each with 2/4.
    - Every value is as in the spec's *Reference Table Columns*.
 2. Delete the four rows with modularity 13, add an enclosure row and fill it with `14` and `2`, and set
-   Лічильник's 1ф to `5`. Restart the application. Expected: all the changes are there.
+   Рубильник's 1ф to `5`. Restart the application. Expected: all the changes are there.
 3. Each of these is refused with a warning, and the cell returns:
    - `0` and `1,5` in «Кількість рядів»;
    - `0` in «1ф»;
@@ -100,7 +100,7 @@ npm run neu:dev     # the desktop window
    `incomingDevices`, `buySeparately` and `calculated`, all null where empty
    ([contracts/project-file.md](./contracts/project-file.md)).
 3. Close the application, rename `reference-tables.json` aside so the shipped tables come back, start
-   it and open the same file. Expected: «Поверх 1» still lists its four devices, Лічильник ticked, and
+   it and open the same file. Expected: «Поверх 1» still lists its three devices, Рубильник ticked, and
    the new panel still lists Перемикач мережа-генератор, although the local table no longer does. Put the
    renamed file back afterwards.
 

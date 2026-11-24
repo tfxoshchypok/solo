@@ -30,7 +30,7 @@ body {
   --app-sidebar-width-collapsed: 56px;
   --app-toolbar-height: 48px;
   --app-drawer-width: 420px;
-  --app-inspector-width: 340px;
+  --app-inspector-width: 480px;
   --app-gutter: 12px;
 
   /* Tree canvas — n-tree needs a fixed row height for virtualScroll (FR-037) */

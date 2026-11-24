@@ -18,6 +18,7 @@ const projectProperties = (over = {}) => ({
   supplyPhases: null,
   moduleReservePct: null,
   separateRcdMode: null,
+  useGroupRcds: null,
   maxLinesPerGroupRcd: null,
   neutralBreak: null,
   selectiveFeederRcd: null,
@@ -26,6 +27,7 @@ const projectProperties = (over = {}) => ({
 const overrides = (over = {}) => ({
   moduleReservePct: null,
   separateRcdMode: null,
+  useGroupRcds: null,
   maxLinesPerGroupRcd: null,
   neutralBreak: null,
   selectiveFeederRcd: null,
@@ -49,9 +51,9 @@ const panelCalculated = (over = {}) => ({
 })
 const incomingDeviceCopy = (over = {}) => ({
   id: 'iw-51d7a0b8-2e6c-4a19-8f35-c7b4e9d20a16',
-  name: 'Лічильник',
-  width1ph: 6,
-  width3ph: 8,
+  name: 'Рубильник',
+  width1ph: 2,
+  width3ph: 4,
   install: false,
   ...over,
 })
@@ -72,6 +74,7 @@ const panel = {
   parentId: 'n-root',
   childIds: [],
   childrenKind: 'undecided',
+  feedPhases: null,
   overrides: overrides(),
   incomingDevices: [incomingDeviceCopy()],
   buySeparately: buySeparately(),
@@ -282,7 +285,7 @@ const deviceWidthRow = (over = {}) => ({
 })
 const incomingDeviceWidthRow = (over = {}) => ({
   id: 'iw-51d7a0b8-2e6c-4a19-8f35-c7b4e9d20a16',
-  name: 'Лічильник',
+  name: 'Рубильник',
   width1ph: null,
   width3ph: null,
   ...over,
@@ -421,11 +424,11 @@ describe('003 node keys (003/FR-001, 003/FR-004, 003/FR-009, 003/FR-011, 003/FR-
   }
 
   describe('the entry', () => {
-    it('requires projectProperties, with all six keys', () => {
+    it('requires projectProperties, with all seven keys', () => {
       expect(accepts(without(entry, 'projectProperties'))).toBe(false)
-      const { neutralBreak, ...five } = projectProperties()
+      const { neutralBreak, ...others } = projectProperties()
       expect(neutralBreak).toBeNull()
-      expect(accepts({ ...entry, projectProperties: five })).toBe(false)
+      expect(accepts({ ...entry, projectProperties: others })).toBe(false)
     })
 
     it('accepts null and a value of its kind in each property', () => {
@@ -433,6 +436,7 @@ describe('003 node keys (003/FR-001, 003/FR-004, 003/FR-009, 003/FR-011, 003/FR-
         supplyPhases: [1, 3],
         moduleReservePct: [0, 20, 12.5],
         separateRcdMode: ['rcbo', 'mcbRcd'],
+        useGroupRcds: [true, false],
         maxLinesPerGroupRcd: [1, 4],
         neutralBreak: [true, false],
         selectiveFeederRcd: [true, false],
@@ -462,7 +466,7 @@ describe('003 node keys (003/FR-001, 003/FR-004, 003/FR-009, 003/FR-011, 003/FR-
   })
 
   describe('a panel', () => {
-    it('requires overrides with the five overridable keys and drops supplyPhases', () => {
+    it('requires overrides with the six overridable keys and drops supplyPhases', () => {
       expect(accepts(without(panel, 'overrides'))).toBe(false)
       const { moduleReservePct, ...four } = overrides()
       expect(moduleReservePct).toBeNull()
@@ -504,9 +508,13 @@ describe('003 node keys (003/FR-001, 003/FR-004, 003/FR-009, 003/FR-011, 003/FR-
   })
 
   describe('a consumer', () => {
-    it('requires calculated with groupRcd and phase, both null', () => {
+    it('requires calculated with groupRcd and phase, each empty or a value marked fixed or not (004/FR-020)', () => {
+      const phase = (entry) => consumerNode({ calculated: { groupRcd: null, phase: entry } })
       expect(accepts(without(consumerNode(), 'calculated'))).toBe(false)
-      expect(accepts(consumerNode({ calculated: { groupRcd: null, phase: 'L1' } }))).toBe(false)
+      expect(accepts(phase({ value: ['L2'], fixed: true }))).toBe(true)
+      expect(accepts(phase({ value: ['L2'], fixed: false }))).toBe(true)
+      expect(accepts(phase('L2'))).toBe(false)
+      expect(accepts(phase({ value: ['L4'], fixed: true }))).toBe(false)
     })
   })
 
@@ -518,6 +526,7 @@ describe('003 node keys (003/FR-001, 003/FR-004, 003/FR-009, 003/FR-011, 003/FR-
       [
         ...structure,
         'childrenKind',
+        'feedPhases',
         'overrides',
         'incomingDevices',
         'buySeparately',

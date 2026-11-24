@@ -85,9 +85,11 @@ function newPanelFields(incomingDevices) {
     })
   }
   return {
+    feedPhases: null,
     overrides: {
       moduleReservePct: null,
       separateRcdMode: null,
+      useGroupRcds: null,
       maxLinesPerGroupRcd: null,
       neutralBreak: null,
       selectiveFeederRcd: null,
@@ -492,5 +494,17 @@ export function renameNode(nodes, nodeId, name) {
   require_(nodes, nodeId)
   return produce(nodes, (draft) => {
     draft[nodeId].name = name
+  })
+}
+
+/**
+ * Writes calculated fields: `{ value, fixed: true }` for a value the electrician fixed, `null` for a
+ * field given back to the calculation (004/FR-019).
+ * @param {{ nodeId: string, field: string, entry: object|null }[]} entries
+ * @returns {object} nodes
+ */
+export function setCalculatedEntries(nodes, entries) {
+  return produce(nodes, (draft) => {
+    for (const { nodeId, field, entry } of entries) draft[nodeId].calculated[field] = entry
   })
 }

@@ -16,6 +16,7 @@
         "supplyPhases": null,
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -28,9 +29,11 @@
       "parentId": "n-root",
       "childIds": ["n-f1r1", "n-f1r2", "n-f1r3", "n-f1r4"],
       "childrenKind": "panels",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -48,13 +51,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -108,9 +104,11 @@
         "n-c456"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -128,13 +126,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -828,9 +819,11 @@
         "n-c457"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -848,13 +841,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -1548,9 +1534,11 @@
         "n-c458"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -1568,13 +1556,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -2268,9 +2249,11 @@
         "n-c459"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -2288,13 +2271,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -2967,9 +2943,11 @@
       "parentId": "n-root",
       "childIds": ["n-f2r1", "n-f2r2", "n-f2r3", "n-f2r4"],
       "childrenKind": "panels",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -2987,13 +2965,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -3047,9 +3018,11 @@
         "n-c460"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -3067,13 +3040,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -3767,9 +3733,11 @@
         "n-c461"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -3787,13 +3755,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -4487,9 +4448,11 @@
         "n-c462"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -4507,13 +4470,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -5207,9 +5163,11 @@
         "n-c463"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -5227,13 +5185,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -5906,9 +5857,11 @@
       "parentId": "n-root",
       "childIds": ["n-f3r1", "n-f3r2", "n-f3r3", "n-f3r4"],
       "childrenKind": "panels",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -5926,13 +5879,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -5986,9 +5932,11 @@
         "n-c464"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -6006,13 +5954,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -6706,9 +6647,11 @@
         "n-c465"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -6726,13 +6669,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -7426,9 +7362,11 @@
         "n-c466"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -7446,13 +7384,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -8146,9 +8077,11 @@
         "n-c467"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -8166,13 +8099,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -8845,9 +8771,11 @@
       "parentId": "n-root",
       "childIds": ["n-f4r1", "n-f4r2", "n-f4r3", "n-f4r4"],
       "childrenKind": "panels",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -8865,13 +8793,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -8925,9 +8846,11 @@
         "n-c468"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -8945,13 +8868,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -9644,9 +9560,11 @@
         "n-c445"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -9664,13 +9582,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -10331,9 +10242,11 @@
         "n-c446"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -10351,13 +10264,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -11018,9 +10924,11 @@
         "n-c447"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -11038,13 +10946,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -11685,9 +11586,11 @@
       "parentId": "n-root",
       "childIds": ["n-f5r1", "n-f5r2", "n-f5r3", "n-f5r4"],
       "childrenKind": "panels",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -11705,13 +11608,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -11764,9 +11660,11 @@
         "n-c448"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -11784,13 +11682,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -12451,9 +12342,11 @@
         "n-c449"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -12471,13 +12364,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -13138,9 +13024,11 @@
         "n-c450"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -13158,13 +13046,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -13825,9 +13706,11 @@
         "n-c451"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -13845,13 +13728,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -14492,9 +14368,11 @@
       "parentId": "n-root",
       "childIds": ["n-f6r1", "n-f6r2", "n-f6r3", "n-f6r4"],
       "childrenKind": "panels",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -14512,13 +14390,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -14571,9 +14442,11 @@
         "n-c452"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -14591,13 +14464,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -15258,9 +15124,11 @@
         "n-c453"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -15278,13 +15146,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -15945,9 +15806,11 @@
         "n-c454"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -15965,13 +15828,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {
@@ -16632,9 +16488,11 @@
         "n-c455"
       ],
       "childrenKind": "consumers",
+      "feedPhases": null,
       "overrides": {
         "moduleReservePct": null,
         "separateRcdMode": null,
+        "useGroupRcds": null,
         "maxLinesPerGroupRcd": null,
         "neutralBreak": null,
         "selectiveFeederRcd": null
@@ -16652,13 +16510,6 @@
           "name": "ОПН",
           "width1ph": 2,
           "width3ph": 4,
-          "install": false
-        },
-        {
-          "id": "iw-0058325c-00bf-4ea7-a3ac-87af324efc85",
-          "name": "Лічильник",
-          "width1ph": 6,
-          "width3ph": 8,
           "install": false
         },
         {

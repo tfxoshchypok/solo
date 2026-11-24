@@ -14,16 +14,27 @@ import {
   NEmpty,
   NForm,
   NFormItem,
+  NIcon,
   NInput,
+  NInputGroup,
   NSelect,
+  NTabPane,
+  NTabs,
   NTag,
   useMessage,
   useThemeVars,
 } from 'naive-ui'
 import { useTreeStore } from '../stores/tree.js'
+import { accessoryItems } from '../engine/calculationText.js'
+import { ROW_FIELDS, ownRows, rowValue } from '../engine/calculatedRows.js'
+import { PANEL_FIELDS } from '../engine/panelCalculation.js'
+import { LockClosedOutline, RefreshOutline } from '@vicons/ionicons5'
+import CalculatedValueEditor from './CalculatedValueEditor.vue'
+import DeviceCompositionTable from './DeviceCompositionTable.vue'
 import { RuleError } from '../engine/treeOps.js'
 import { effectiveProperty, isInherited } from '../engine/panelProperties.js'
 import { ACCESSORIES, CALCULATED_LABELS, PROJECT_PROPERTIES } from '../config/properties.js'
+import { TYPICAL } from '../config/calculation.js'
 import { useReferenceTablesStore } from '@/modules/reference/stores/referenceTables.js'
 import { columns } from '@/modules/reference/config/columns.js'
 import { formatCell, parseCell, parseNumberCell } from '@/modules/reference/engine/cells.js'
@@ -186,6 +197,34 @@ function commitPanelOverride(property, input) {
 
 const OVERRIDABLE = PROJECT_PROPERTIES.filter((property) => property.overridable)
 
+/** A panel's own «Фазність вводу» offers what the project's does: 1ф or 3ф (004/FR-023). */
+const SUPPLY_PHASES = PROJECT_PROPERTIES.find((property) => property.key === 'supplyPhases')
+
+/**
+ * Shown while the panel's parent is fed three-phase: a three-phase supply for a panel under the entry,
+ * a panel of three phases for a sub-panel (004/FR-023, research R15).
+ */
+const feedPhasesShown = computed(() => {
+  const current = node.value
+  if (current?.kind !== 'panel') return false
+  const parent = tree.nodes[current.parentId]
+  if (parent.kind === 'entry') {
+    return (parent.projectProperties.supplyPhases ?? TYPICAL.supplyPhases) === 3
+  }
+  return tree.results.panels[parent.id]?.phases === 3
+})
+
+/** The phases the panel is calculated with, «1ф» or «3ф»; empty while it has no result (004/FR-024). */
+const calculatedFeedPhases = computed(() => {
+  const phases = tree.results.panels[node.value?.id]?.phases
+  return SUPPLY_PHASES.options.find((option) => option.value === phases)?.label ?? ''
+})
+
+function setFeedPhases(value) {
+  if (node.value?.kind !== 'panel') return
+  tree.setPanelFeedPhases(node.value.id, value)
+}
+
 /**
  * The «Розрахунок» fields: a panel's own three, then the line pair for a consumer or a panel under a
  * panel (003/FR-011, 003/FR-012). Computed from the parent, so a move of the selected panel shows
@@ -202,17 +241,112 @@ const calculatedKeys = computed(() => {
   return keys
 })
 
+/** The editor each calculated field is chosen with (004/FR-019). */
+const EDITOR = { enclosure: 'enclosure', groupRcd: 'groupRcd', phase: 'phase' }
+
+/**
+ * Each «Розрахунок» field as shown. A field is fixed as a whole; a list — the device composition and
+ * the accessory quantities — row by row. A field with nothing fixed is tagged «розрахунок»; one whose
+ * fixed value or rows the calculation would now give otherwise, «≠ розрахунок» (004/FR-018,
+ * 004/FR-019).
+ */
+const calculatedFields = computed(() => {
+  const id = node.value?.id
+  return calculatedKeys.value.map((key) => {
+    const entry = node.value.calculated[key]
+    const value = tree.shownValue(id, key)
+    const auto = tree.calculation[id]?.[key] ?? null
+    const rows = ROW_FIELDS.includes(key)
+    const own = rows ? ownRows(key, entry) : {}
+    const fixed = rows ? Object.keys(own).length > 0 : Boolean(entry?.fixed)
+    const differs = rows
+      ? Object.entries(own).some(([row, kept]) => kept !== rowValue(key, auto, row))
+      : fixed && JSON.stringify(value) !== JSON.stringify(auto)
+    // A panel with no consumer below it, or a consumer under the entry, has nothing calculated.
+    const calculated = PANEL_FIELDS.includes(key)
+      ? Boolean(tree.results.panels[id])
+      : Boolean(tree.results.lines[id])
+    return { key, rows, own, fixed, value, differs, calculated }
+  })
+})
+
+/** The accessory quantities as rows, as shown, each fixed or following the calculation. */
+const accessoryRows = computed(() => {
+  const field = calculatedFields.value.find(({ key }) => key === 'accessoryQuantities')
+  if (!field?.value) return []
+  return accessoryItems(field.value).map((item) => ({
+    ...item,
+    fixed: item.path in field.own,
+    bought: item.mark ? node.value.buySeparately[item.mark] : false,
+  }))
+})
+
+/** What the device choice offers: the panel's group RCD settings and its incoming devices. */
+const compositionChoices = computed(() => {
+  if (node.value?.kind !== 'panel') return { settings: [], incomingNames: [] }
+  const rows = tree.calculation[node.value.id]?.deviceComposition ?? []
+  return {
+    settings: rows.filter((row) => row.kind === 'groupRcd').map((row) => row.groupRcd),
+    incomingNames: node.value.incomingDevices.map((device) => device.name),
+  }
+})
+
+/**
+ * The groups of parameters, one tab each, by kind of node. The tab chosen stays chosen while the
+ * user moves between nodes of one kind.
+ */
+const TABS = {
+  entry: [{ name: 'project', label: 'Властивості проекту' }],
+  panel: [
+    { name: 'panel', label: 'Властивості щитка' },
+    { name: 'install', label: 'Встановлювати' },
+    { name: 'buy', label: 'Купувати окремо' },
+    { name: 'calculated', label: 'Розрахунок' },
+  ],
+  consumer: [
+    { name: 'copy', label: 'Довідник' },
+    { name: 'calculated', label: 'Розрахунок' },
+  ],
+}
+const tabs = computed(() => TABS[node.value?.kind] ?? [])
+const chosenTab = ref(null)
+const activeTab = computed({
+  get: () =>
+    tabs.value.some((tab) => tab.name === chosenTab.value) ? chosenTab.value : tabs.value[0]?.name,
+  set: (name) => {
+    chosenTab.value = name
+  },
+})
+
+/** A panel with a calculation has something to fix. */
+const canFix = computed(
+  () => node.value?.kind === 'panel' && Boolean(tree.results.panels[node.value.id]),
+)
+
 const inherited = (property) => isInherited(tree.nodes, node.value.id, property.key)
 
 /** What the panel shows for an inherited property: the project's value as the user reads it. */
 function inheritedLabel(property) {
   if (!inherited(property)) return ''
   const value = effectiveProperty(tree.nodes, tree.rootId, node.value.id, property.key)
+  return propertyText(property, value ?? TYPICAL[property.key])
+}
+
+/** A property's value as the user reads it: an option's label, так or ні, a number. */
+function propertyText(property, value) {
   if (property.kind === 'choice') {
     return property.options.find((option) => option.value === value)?.label ?? ''
   }
   return formatCell(property.kind, value)
 }
+
+/**
+ * True while neither the panel nor the project gives a value, so the calculation takes the typical
+ * one (004/FR-002): the field shows it with «типове».
+ */
+const typical = (property) =>
+  inherited(property) &&
+  effectiveProperty(tree.nodes, tree.rootId, node.value.id, property.key) === null
 
 /** Empty means no cable yet (`null`); `2,5` and `2.5` are both 2.5 mm² (002/FR-011). */
 function commitSection() {
@@ -241,11 +375,13 @@ function commitSection() {
         <n-tag size="small" :bordered="false">{{ kindLabel }}</n-tag>
       </div>
 
-      <div data-project-group>
+      <div data-project-group class="head-block" :style="{ background: themeVars.actionColor }">
+        <!-- The entry is the project's parameters: its name says what it is and is not edited (FR-006). -->
         <n-form-item label="Назва">
           <n-input
             ref="nameInput"
             v-model:value="nameDraft"
+            :disabled="node.kind === 'entry'"
             placeholder="Назва вузла"
             :maxlength="120"
             @change="commitName"
@@ -275,150 +411,302 @@ function commitSection() {
         </n-form-item>
       </div>
 
-      <div v-if="node.kind === 'entry'" data-project-properties class="properties-group">
-        <div class="group-caption" :style="muted">Властивості проекту</div>
-        <n-form-item
-          v-for="property in PROJECT_PROPERTIES"
-          :key="property.key"
-          :label="property.label"
-          :data-property="property.key"
+      <n-tabs v-model:value="activeTab" type="line" size="small" class="groups" data-groups>
+        <n-tab-pane
+          v-for="tab in tabs"
+          :key="tab.name"
+          :name="tab.name"
+          :tab="tab.label"
+          display-directive="show"
         >
-          <cell-editor
-            :kind="property.kind"
-            :value="node.projectProperties[property.key]"
-            :options="property.options"
-            placeholder=""
-            @commit="(input) => commitProjectProperty(property, input)"
-          />
-        </n-form-item>
-      </div>
-
-      <!-- Keyed by the node, so a half-typed value never carries over to the next panel. -->
-      <div
-        v-if="node.kind === 'panel'"
-        :key="node.id"
-        data-panel-properties
-        class="properties-group"
-      >
-        <div class="group-caption" :style="muted">Властивості щитка</div>
-        <n-form-item
-          v-for="property in OVERRIDABLE"
-          :key="property.key"
-          :label="property.label"
-          :data-property="property.key"
-        >
-          <template #label>
-            <span class="property-label">
-              {{ property.label }}
-              <n-tag v-if="inherited(property)" data-inherited size="small" :bordered="false">
-                з проекту
-              </n-tag>
-            </span>
-          </template>
-          <!-- «Скинути» sits beside the editor: inside the label a click on the label's text would press it. -->
-          <div class="override-row">
-            <cell-editor
-              :kind="property.kind"
-              :value="node.overrides[property.key]"
-              :options="property.options"
-              :placeholder="inheritedLabel(property)"
-              @commit="(input) => commitPanelOverride(property, input)"
-            />
-            <n-button
-              v-if="!inherited(property)"
-              data-reset
-              text
-              size="small"
-              @click="commitPanelOverride(property, null)"
+          <div v-if="tab.name === 'project'" data-project-properties class="properties-group">
+            <n-form-item
+              v-for="property in PROJECT_PROPERTIES"
+              :key="property.key"
+              :label="property.label"
+              :data-property="property.key"
             >
-              Скинути
-            </n-button>
-          </div>
-        </n-form-item>
-      </div>
-
-      <!-- Each panel's own copy of the incoming devices, so a table edit never relabels a mark. -->
-      <div v-if="node.kind === 'panel'" data-install-marks class="properties-group">
-        <div class="group-caption" :style="muted">Встановлювати</div>
-        <div class="marks">
-          <n-checkbox
-            v-for="device in node.incomingDevices"
-            :key="device.id"
-            :data-device="device.id"
-            :checked="device.install"
-            @update:checked="(checked) => tree.setIncomingDeviceMark(node.id, device.id, checked)"
-          >
-            {{ device.name }}
-          </n-checkbox>
-        </div>
-      </div>
-
-      <div v-if="node.kind === 'panel'" data-buy-marks class="properties-group">
-        <div class="group-caption" :style="muted">Купувати окремо</div>
-        <div class="marks">
-          <n-checkbox
-            v-for="accessory in ACCESSORIES"
-            :key="accessory.key"
-            :data-accessory="accessory.key"
-            :checked="node.buySeparately[accessory.key]"
-            @update:checked="(checked) => tree.setBuySeparately(node.id, accessory.key, checked)"
-          >
-            {{ accessory.label }}
-          </n-checkbox>
-        </div>
-      </div>
-
-      <!-- Keyed by the node, so a half-typed copied value never carries over to the next consumer. -->
-      <div
-        v-if="node.kind === 'consumer'"
-        :key="node.id"
-        data-copy-group
-        class="copy-group"
-        :style="{ background: themeVars.actionColor }"
-      >
-        <div class="copy-caption" :style="muted">З довідника · копія</div>
-        <section v-for="part in copyParts" :key="part.key" :data-copy="part.key" class="copy-part">
-          <div data-copy-label>{{ part.label }}</div>
-          <n-select
-            data-row-select
-            size="small"
-            :value="COPY"
-            :options="part.options"
-            :fallback-option="() => ({ label: node[part.key].name })"
-            :virtual-scroll="false"
-            :filterable="part.filterable"
-            @update:value="(rowId) => chooseRow(part.key, rowId)"
-          />
-          <div class="copy-grid">
-            <template v-for="column in part.columns" :key="column.key">
-              <span
-                data-copy-label
-                class="copy-label"
-                :class="{ 'copy-wide': column.key === 'purpose' }"
-                :style="muted"
-              >
-                {{ column.header }}
-              </span>
               <cell-editor
-                :class="{ 'copy-wide': column.key === 'purpose' }"
-                :kind="column.kind"
-                :value="node[part.key][column.key]"
-                :multiline="column.key === 'purpose'"
-                :data-cell="column.key"
-                @commit="(input) => commitCopy(part.key, column, input)"
+                :kind="property.kind"
+                :value="node.projectProperties[property.key]"
+                :options="property.options"
+                :placeholder="propertyText(property, TYPICAL[property.key])"
+                @commit="(input) => commitProjectProperty(property, input)"
               />
-            </template>
+            </n-form-item>
           </div>
-        </section>
-      </div>
 
-      <!-- Last for a panel, after the copy group for a consumer; nothing fills these yet. -->
-      <div v-if="calculatedKeys.length" data-calculated class="properties-group">
-        <div class="group-caption" :style="muted">Розрахунок</div>
-        <n-form-item v-for="key in calculatedKeys" :key="key" :label="CALCULATED_LABELS[key]">
-          <n-input :value="node.calculated[key]" disabled placeholder="" />
-        </n-form-item>
-      </div>
+          <!-- Keyed by the node, so a half-typed value never carries over to the next panel. -->
+          <div
+            v-if="tab.name === 'panel'"
+            :key="node.id"
+            data-panel-properties
+            class="properties-group"
+          >
+            <!-- Its own value, not an override: empty, it shows the phases worked from the consumers below. -->
+            <n-form-item v-if="feedPhasesShown" data-property="feedPhases">
+              <template #label>
+                <span class="property-label">
+                  {{ SUPPLY_PHASES.label }}
+                  <n-tag
+                    v-if="node.feedPhases === null && calculatedFeedPhases"
+                    data-default
+                    size="small"
+                    :bordered="false"
+                  >
+                    за споживачами
+                  </n-tag>
+                </span>
+              </template>
+              <n-input-group>
+                <cell-editor
+                  kind="choice"
+                  :value="node.feedPhases"
+                  :options="SUPPLY_PHASES.options"
+                  :placeholder="calculatedFeedPhases"
+                  @commit="setFeedPhases"
+                />
+                <n-button
+                  v-if="node.feedPhases !== null"
+                  data-reset
+                  size="small"
+                  title="Скинути до розрахунку за споживачами"
+                  aria-label="Скинути до розрахунку за споживачами"
+                  @click="setFeedPhases(null)"
+                >
+                  <template #icon>
+                    <n-icon><RefreshOutline /></n-icon>
+                  </template>
+                </n-button>
+              </n-input-group>
+            </n-form-item>
+            <n-form-item
+              v-for="property in OVERRIDABLE"
+              :key="property.key"
+              :label="property.label"
+              :data-property="property.key"
+            >
+              <template #label>
+                <span class="property-label">
+                  {{ property.label }}
+                  <n-tag v-if="inherited(property)" data-inherited size="small" :bordered="false">
+                    {{ typical(property) ? 'типове' : 'з проекту' }}
+                  </n-tag>
+                </span>
+              </template>
+              <!-- «Скинути» sits beside the editor: inside the label a click on the label's text would press it. -->
+              <n-input-group>
+                <cell-editor
+                  :kind="property.kind"
+                  :value="node.overrides[property.key]"
+                  :options="property.options"
+                  :placeholder="inheritedLabel(property)"
+                  @commit="(input) => commitPanelOverride(property, input)"
+                />
+                <n-button
+                  v-if="!inherited(property)"
+                  data-reset
+                  size="small"
+                  title="Скинути до значення проекту"
+                  aria-label="Скинути до значення проекту"
+                  @click="commitPanelOverride(property, null)"
+                >
+                  <template #icon>
+                    <n-icon><RefreshOutline /></n-icon>
+                  </template>
+                </n-button>
+              </n-input-group>
+            </n-form-item>
+          </div>
+
+          <!-- Each panel's own copy of the incoming devices, so a table edit never relabels a mark. -->
+          <div v-if="tab.name === 'install'" data-install-marks class="properties-group">
+            <div class="marks">
+              <n-checkbox
+                v-for="device in node.incomingDevices"
+                :key="device.id"
+                :data-device="device.id"
+                :checked="device.install"
+                @update:checked="
+                  (checked) => tree.setIncomingDeviceMark(node.id, device.id, checked)
+                "
+              >
+                {{ device.name }}
+              </n-checkbox>
+            </div>
+          </div>
+
+          <div v-if="tab.name === 'buy'" data-buy-marks class="properties-group">
+            <div class="marks">
+              <n-checkbox
+                v-for="accessory in ACCESSORIES"
+                :key="accessory.key"
+                :data-accessory="accessory.key"
+                :checked="node.buySeparately[accessory.key]"
+                @update:checked="
+                  (checked) => tree.setBuySeparately(node.id, accessory.key, checked)
+                "
+              >
+                {{ accessory.label }}
+              </n-checkbox>
+            </div>
+          </div>
+
+          <!-- Keyed by the node, so a half-typed copied value never carries over to the next consumer. -->
+          <div
+            v-if="tab.name === 'copy'"
+            :key="node.id"
+            data-copy-group
+            class="copy-group"
+            :style="{ background: themeVars.actionColor }"
+          >
+            <div class="copy-caption" :style="muted">З довідника · копія</div>
+            <section
+              v-for="part in copyParts"
+              :key="part.key"
+              :data-copy="part.key"
+              class="copy-part"
+            >
+              <div data-copy-label>{{ part.label }}</div>
+              <n-select
+                data-row-select
+                size="small"
+                :value="COPY"
+                :options="part.options"
+                :fallback-option="() => ({ label: node[part.key].name })"
+                :virtual-scroll="false"
+                :filterable="part.filterable"
+                @update:value="(rowId) => chooseRow(part.key, rowId)"
+              />
+              <div class="copy-grid">
+                <template v-for="column in part.columns" :key="column.key">
+                  <span
+                    data-copy-label
+                    class="copy-label"
+                    :class="{ 'copy-wide': column.key === 'purpose' }"
+                    :style="muted"
+                  >
+                    {{ column.header }}
+                  </span>
+                  <cell-editor
+                    :class="{ 'copy-wide': column.key === 'purpose' }"
+                    :kind="column.kind"
+                    :value="node[part.key][column.key]"
+                    :multiline="column.key === 'purpose'"
+                    :data-cell="column.key"
+                    @commit="(input) => commitCopy(part.key, column, input)"
+                  />
+                </template>
+              </div>
+            </section>
+          </div>
+
+          <!-- Last for a panel, after the copy group for a consumer. -->
+          <div
+            v-if="tab.name === 'calculated' && calculatedFields.length"
+            data-calculated
+            class="properties-group"
+          >
+            <div v-if="canFix" class="calculated-caption">
+              <n-button
+                v-if="canFix"
+                data-fix-panel
+                size="tiny"
+                quaternary
+                title="Зафіксувати всі значення щитка"
+                aria-label="Зафіксувати всі значення щитка"
+                @click="tree.fixPanel(node.id)"
+              >
+                <template #icon>
+                  <n-icon><LockClosedOutline /></n-icon>
+                </template>
+              </n-button>
+            </div>
+            <n-form-item
+              v-for="field in calculatedFields"
+              :key="`${node.id}-${field.key}`"
+              :label="CALCULATED_LABELS[field.key]"
+              :data-calculated-field="field.key"
+              :data-fixed="field.fixed ? '' : undefined"
+            >
+              <template #label>
+                <span class="property-label">
+                  {{ CALCULATED_LABELS[field.key] }}
+                  <n-tag v-if="!field.fixed" data-auto size="small" :bordered="false">
+                    розрахунок
+                  </n-tag>
+                  <n-tag v-if="field.differs" data-differs size="small" :bordered="false">
+                    ≠ розрахунок
+                  </n-tag>
+                </span>
+              </template>
+              <device-composition-table
+                v-if="field.key === 'deviceComposition'"
+                :rows="field.value ?? []"
+                :own="field.own"
+                :settings="compositionChoices.settings"
+                :incoming-names="compositionChoices.incomingNames"
+                @set="(sets) => tree.setCalculatedRows(node.id, field.key, sets)"
+                @reset="(row) => tree.resetCalculated(node.id, field.key, row)"
+              />
+              <div v-else-if="field.key === 'accessoryQuantities'" class="accessories">
+                <template v-for="row in accessoryRows" :key="row.path">
+                  <span :style="muted" class="accessory-label" :data-accessory-label="row.path">
+                    {{ row.label }}
+                  </span>
+                  <n-input-group>
+                    <calculated-value-editor
+                      type="count"
+                      :data-accessory-row="row.path"
+                      :value="row.value"
+                      :nullable="row.path === 'blankingPlates'"
+                      @update="
+                        (value) => tree.setCalculatedRows(node.id, field.key, { [row.path]: value })
+                      "
+                    />
+                    <n-button
+                      v-if="row.fixed"
+                      size="small"
+                      title="Скинути до розрахунку"
+                      aria-label="Скинути до розрахунку"
+                      :data-accessory-reset="row.path"
+                      @click="tree.resetCalculated(node.id, field.key, row.path)"
+                    >
+                      <template #icon>
+                        <n-icon><RefreshOutline /></n-icon>
+                      </template>
+                    </n-button>
+                  </n-input-group>
+                  <span :style="muted" class="accessory-unit" :data-accessory-unit="row.path">
+                    {{ row.unit }}<template v-if="row.bought"> · купувати окремо</template>
+                  </span>
+                </template>
+              </div>
+              <n-input-group v-else>
+                <calculated-value-editor
+                  :type="EDITOR[field.key]"
+                  :value="field.value"
+                  :node-id="node.id"
+                  :calculated="field.calculated"
+                  @update="(value) => tree.setCalculated(node.id, field.key, value)"
+                />
+                <n-button
+                  v-if="field.fixed"
+                  size="small"
+                  title="Скинути до розрахунку"
+                  aria-label="Скинути до розрахунку"
+                  data-reset
+                  @click="tree.resetCalculated(node.id, field.key)"
+                >
+                  <template #icon>
+                    <n-icon><RefreshOutline /></n-icon>
+                  </template>
+                </n-button>
+              </n-input-group>
+            </n-form-item>
+          </div>
+        </n-tab-pane>
+      </n-tabs>
     </n-form>
   </div>
 </template>
@@ -458,16 +746,27 @@ function commitSection() {
   gap: 6px;
 }
 
-.override-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
+.head-block {
+  padding: 8px 10px 0;
+  border-radius: 6px;
+  margin-bottom: 8px;
 }
 
-.override-row > :first-child {
-  flex: 1;
-  min-width: 0;
+.groups :deep(.n-tabs-pane-wrapper) {
+  padding-top: 4px;
+}
+
+.calculated-caption {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 4px;
+}
+
+.accessories {
+  display: grid;
+  grid-template-columns: auto 112px auto;
+  align-items: center;
+  gap: 4px 8px;
 }
 
 .copy-group {

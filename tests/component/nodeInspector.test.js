@@ -170,6 +170,22 @@ describe('NodeInspector edits the selected node in place (FR-029)', () => {
   })
 })
 
+describe('the entry’s name is shown, not edited (FR-006)', () => {
+  it('shows «Ввід» in a disabled «Назва» on the entry, while a panel’s «Назва» stays editable', async () => {
+    const { tree, panelId } = mountWithConsumer()
+
+    tree.select(tree.rootId)
+    await flushPromises()
+    const entryName = fieldUnder('Назва').findComponent(NInput)
+    expect(entryName.props('disabled')).toBe(true)
+    expect(entryName.find('input').element.value).toBe('Ввід')
+
+    tree.select(panelId)
+    await flushPromises()
+    expect(fieldUnder('Назва').findComponent(NInput).props('disabled')).toBeFalsy()
+  })
+})
+
 describe('a consumer shows its own fields, then its copied rows as a group of their own (002/FR-009, 002/FR-022; User Story 2 scenario 3)', () => {
   it('shows name and cable section on top, and nothing else of the consumer’s own', () => {
     mountWithConsumer()
@@ -453,5 +469,49 @@ describe('NodeInspector accepts typing before the edit is committed (FR-029)', (
     await flushPromises()
 
     expect(wrapper.findAllComponents(NInput)[0].props('value')).toBe('Холодильник')
+  })
+})
+
+describe('the inspector: name and note on top, the groups of parameters in tabs', () => {
+  const tabLabels = () =>
+    [...document.body.querySelectorAll('[data-groups] .n-tabs-tab__label')].map((tab) =>
+      tab.textContent.trim(),
+    )
+  const activeTab = () =>
+    document.body.querySelector('[data-groups] .n-tabs-tab--active')?.textContent.trim()
+
+  it('shows the tabs of each kind of node below the name block', async () => {
+    const { tree, panelId } = mountWithConsumer()
+    expect(tabLabels()).toEqual(['Довідник', 'Розрахунок'])
+
+    tree.select(panelId)
+    await flushPromises()
+    expect(tabLabels()).toEqual([
+      'Властивості щитка',
+      'Встановлювати',
+      'Купувати окремо',
+      'Розрахунок',
+    ])
+
+    tree.select(tree.rootId)
+    await flushPromises()
+    expect(tabLabels()).toEqual(['Властивості проекту'])
+    const blocks = [...document.body.querySelectorAll('[data-project-group], [data-groups]')]
+    expect(blocks.map((block) => block.hasAttribute('data-groups'))).toEqual([false, true])
+  })
+
+  it('keeps the chosen tab while moving between panels', async () => {
+    const { tree, panelId } = mountWithConsumer()
+    const other = tree.add({ parentId: tree.rootId, kind: 'panel', name: 'Гараж' })
+    tree.select(panelId)
+    await flushPromises()
+
+    const tabs = [...document.body.querySelectorAll('[data-groups] .n-tabs-tab')]
+    tabs.find((tab) => tab.textContent.trim() === 'Розрахунок').click()
+    await flushPromises()
+    tree.select(other)
+    await flushPromises()
+
+    expect(activeTab()).toBe('Розрахунок')
   })
 })

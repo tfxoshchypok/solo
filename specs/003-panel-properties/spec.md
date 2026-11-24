@@ -159,17 +159,17 @@ takes the table as it now is.
 
 1. **Given** a new panel, **When** the user looks at its properties, **Then** they see a
    «встановлювати» mark for each row the incoming device widths table held when the panel was created —
-   four as shipped — and the five «купувати окремо» marks, all cleared.
+   three as shipped — and the five «купувати окремо» marks, all cleared.
 2. **Given** a panel, **When** the user sets or clears any mark, **Then** only that mark of that panel
    changes.
 3. **Given** a panel with some marks set, **When** the user saves and reopens the project, on this
    installation or on one whose incoming device widths table differs, **Then** the panel shows the same
    «встановлювати» marks under the same names, the same marks set and the rest cleared.
-4. **Given** an existing panel with «Лічильник» marked, **When** the user adds the row «Перемикач
-   мережа-генератор» to the incoming device widths table and deletes the row «Лічильник», **Then** the
-   existing panel still shows exactly its four marks, «Лічильник» set; **When** the user then adds a
+4. **Given** an existing panel with «Рубильник» marked, **When** the user adds the row «Перемикач
+   мережа-генератор» to the incoming device widths table and deletes the row «Рубильник», **Then** the
+   existing panel still shows exactly its three marks, «Рубильник» set; **When** the user then adds a
    panel, **Then** the new panel shows a cleared mark for «Перемикач мережа-генератор» and none for
-   «Лічильник».
+   «Рубильник».
 5. **Given** a panel, **When** the user sets a mark and then undoes, **Then** the mark is cleared;
    **When** they redo, **Then** it is set again.
 
@@ -403,7 +403,6 @@ Shipped: 16 records, one for each row modularity and row count below, in this or
 |---|---|---|---|
 | Voltage relay | Реле напруги | 2 | 4 |
 | Surge protective device | ОПН | 2 | 4 |
-| Meter | Лічильник | 6 | 8 |
 | Main switch | Рубильник | 2 | 4 |
 
 ## Relation to Feature 002

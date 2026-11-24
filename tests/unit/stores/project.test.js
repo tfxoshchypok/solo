@@ -6,6 +6,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import { setFs, MemoryFs } from '@/services/fs/index.js'
 import { useProjectStore } from '@/stores/project.js'
 import { createEmptyTree, useTreeStore } from '@/modules/tree/stores/tree.js'
+import { useReferenceTablesStore } from '@/modules/reference/stores/referenceTables.js'
+import { ReferenceTablesFileService } from '@/services/ReferenceTablesFileService.js'
 import {
   AUTOSAVE_DELAY_MS,
   ProjectFileService,
@@ -543,7 +545,18 @@ describe('a project without a file, left by a crash (RECOVERY-01)', () => {
 
     await project.restoreStartupRecovery()
 
-    expect(tree.nodes).toEqual(normalize(copy).nodes)
+    // Everything the copy holds is as it was; its empty calculated fields are filled (004/FR-020).
+    const withoutCalculated = (nodes) =>
+      Object.values(nodes).map((node) => {
+        const rest = { ...node }
+        delete rest.calculated
+        return rest
+      })
+    expect(withoutCalculated(tree.nodes)).toEqual(withoutCalculated(normalize(copy).nodes))
+    expect(tree.nodes.shop.calculated.enclosure).toEqual({
+      value: tree.results.panels.shop.enclosure,
+      fixed: false,
+    })
     expect(project.name).toBe(CRASHED_NAME)
     expect(project.path).toBe(null)
     expect(project.isDirty).toBe(true)
@@ -634,5 +647,57 @@ describe('the native dialogs stay behind the adapter', () => {
     expect(await project.pickToOpen()).toBe(PATH)
     fs.openPath = null
     expect(await project.pickToOpen()).toBe(null)
+  })
+})
+
+describe('the calculation leaves the project unchanged (004/FR-019)', () => {
+  it('an edit in «Довідники» changes the values not fixed of a saved project and marks it changed (004/FR-019)', async () => {
+    const project = useProjectStore()
+    const tree = useTreeStore()
+    const panelId = buildTree(tree)
+    await project.saveAs()
+    expect(project.isDirty).toBe(false)
+    const before = tree.results.panels[panelId].occupiedModules
+
+    const reference = useReferenceTablesStore()
+    const onePole = reference.tables.deviceWidths.find((row) => row.name === '1P')
+    await reference.updateCell('deviceWidths', onePole.id, 'widthModules', '2')
+    await ReferenceTablesFileService.flush()
+
+    expect(tree.results.panels[panelId].occupiedModules).toBeGreaterThan(before)
+    expect(tree.nodes[panelId].calculated.enclosure.value).toEqual(
+      tree.results.panels[panelId].enclosure,
+    )
+    expect(project.isDirty).toBe(true)
+  })
+})
+
+describe('the file keeps every calculated value (004/FR-020)', () => {
+  it('writes the calculation’s values marked not fixed and a fixed one fixed, and opens them as they were', async () => {
+    const project = useProjectStore()
+    const tree = useTreeStore()
+    const zone = useReferenceTablesStore().tables.zones.find(
+      (row) => row.name === 'Критична безперервна лінія',
+    )
+    const panelId = tree.add({ parentId: tree.rootId, kind: 'panel', name: 'Кухня' })
+    tree.add({ parentId: panelId, kind: 'consumer', name: 'Світло', loadType: loadTypeRow(), zone })
+    const chosen = { rowModularity: 24, rowCount: 1 }
+    tree.setCalculated(panelId, 'enclosure', chosen)
+
+    await project.saveAs()
+    const written = JSON.parse(await fs.readText(PATH))
+    const panel = written.nodes.find((node) => node.id === panelId)
+
+    expect(panel.calculated.enclosure).toEqual({ value: chosen, fixed: true })
+    expect(panel.calculated.accessoryQuantities).toEqual({
+      value: tree.calculation[panelId].accessoryQuantities,
+      fixed: false,
+    })
+
+    await project.openPath(PATH)
+    expect(tree.nodes[panelId].calculated.enclosure).toEqual({ value: chosen, fixed: true })
+    expect(tree.nodes[panelId].calculated.accessoryQuantities).toEqual(
+      panel.calculated.accessoryQuantities,
+    )
   })
 })

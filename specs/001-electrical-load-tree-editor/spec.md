@@ -107,6 +107,8 @@ The user saves the installation to a file, closes the application, reopens the f
 - **FR-004**: System MUST treat *end consumer* nodes as leaves that can never have children.
 - **FR-005**: System MUST allow a *panel* to have zero children.
 - **FR-006**: System MUST let users add, rename, delete, reorder among siblings, and re-parent nodes.
+  The service entry is never renamed: it holds the project's parameters, and its name only says what
+  it is (2026-11-14).
 - **FR-007**: System MUST support nesting of at least 6 levels of panels below the service entry and MUST refuse deeper nesting with an explicit message stating the limit.
 - **FR-008**: System MUST reject any move that would place a node inside its own sub-tree, leaving the tree unchanged.
 - **FR-009**: System MUST move a node's entire sub-tree with it when it is re-parented.

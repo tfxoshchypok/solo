@@ -8,6 +8,7 @@ import {
   isInherited,
   setBuySeparately,
   setIncomingDeviceMark,
+  setPanelFeedPhases,
   setPanelOverride,
   setProjectProperty,
 } from '@/modules/tree/engine/panelProperties.js'
@@ -96,7 +97,7 @@ describe('setProjectProperty (003/FR-002)', () => {
     ).toBe('Макс. ліній на групове ПЗВ: тут має бути ціле число, не менше 1, або порожньо.')
   })
 
-  it('refuses a key outside the six with unknownProperty', () => {
+  it('refuses a key outside the seven with unknownProperty', () => {
     expect(refusal(() => setProjectProperty(project(), 'root', 'colour', 1))?.code).toBe(
       'unknownProperty',
     )
@@ -110,6 +111,7 @@ describe('setProjectProperty (003/FR-002)', () => {
       supplyPhases: null,
       moduleReservePct: 20,
       separateRcdMode: null,
+      useGroupRcds: null,
       maxLinesPerGroupRcd: null,
       neutralBreak: null,
       selectiveFeederRcd: null,
@@ -255,10 +257,27 @@ describe('setPanelOverride (003/FR-004, 003/FR-006, 003/FR-007, 003/FR-008)', ()
   })
 })
 
+describe('setPanelFeedPhases (004/FR-023)', () => {
+  it('gives the panel its own «Фазність вводу» and clears it with null, leaving its argument as it was', () => {
+    const before = project()
+    const own = setPanelFeedPhases(before, 'p1', 3)
+
+    expect(own.p1.feedPhases).toBe(3)
+    expect(before.p1.feedPhases).toBeNull()
+    expect(setPanelFeedPhases(own, 'p1', null).p1.feedPhases).toBeNull()
+    expect(own.p1.feedPhases).toBe(3)
+  })
+})
+
 describe('marks (003/FR-009, 003/FR-010)', () => {
   const RELAY = incomingDeviceRow({ id: 'iw-relay', name: 'Реле напруги' })
-  const METER = incomingDeviceRow({ id: 'iw-meter', name: 'Лічильник', width1ph: 6, width3ph: 7 })
-  const copies = () => [RELAY, METER].map((row) => ({ ...row, install: false }))
+  const ISOLATOR = incomingDeviceRow({
+    id: 'iw-isolator',
+    name: 'Рубильник',
+    width1ph: 2,
+    width3ph: 4,
+  })
+  const copies = () => [RELAY, ISOLATOR].map((row) => ({ ...row, install: false }))
   const NOTHING_BOUGHT = {
     neutralBars: false,
     peBar: false,
@@ -283,7 +302,7 @@ describe('marks (003/FR-009, 003/FR-010)', () => {
             name: 'Поверх 1',
             incomingDevices: [
               { ...RELAY, install: true },
-              { ...METER, install: false },
+              { ...ISOLATOR, install: false },
             ],
             buySeparately: bought,
             children: [],
@@ -295,16 +314,16 @@ describe('marks (003/FR-009, 003/FR-010)', () => {
     )
 
   it('setIncomingDeviceMark sets and clears install of the one device with that id, keeping the other’s', () => {
-    let nodes = setIncomingDeviceMark(floors(), 'p1', 'iw-meter', true)
+    let nodes = setIncomingDeviceMark(floors(), 'p1', 'iw-isolator', true)
     expect(nodes.p1.incomingDevices).toEqual([
       { ...RELAY, install: true },
-      { ...METER, install: true },
+      { ...ISOLATOR, install: true },
     ])
 
-    nodes = setIncomingDeviceMark(nodes, 'p1', 'iw-meter', false)
+    nodes = setIncomingDeviceMark(nodes, 'p1', 'iw-isolator', false)
     expect(nodes.p1.incomingDevices).toEqual([
       { ...RELAY, install: true },
-      { ...METER, install: false },
+      { ...ISOLATOR, install: false },
     ])
   })
 
@@ -323,7 +342,7 @@ describe('marks (003/FR-009, 003/FR-010)', () => {
 
   it('leaves every other panel unchanged', () => {
     const before = floors()
-    let nodes = setIncomingDeviceMark(before, 'p1', 'iw-meter', true)
+    let nodes = setIncomingDeviceMark(before, 'p1', 'iw-isolator', true)
     nodes = setBuySeparately(nodes, 'p1', 'combBusbars', true)
 
     expect(nodes.p2).toBe(before.p2)

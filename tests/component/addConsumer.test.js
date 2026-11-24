@@ -124,7 +124,11 @@ describe('AddConsumerDialog asks for a load type and a zone (002/FR-012, 002/FR-
       loadType: sockets,
       zone: kitchen,
       cableSectionMm2: null,
-      calculated: { groupRcd: null, phase: null },
+      // Filled by the calculation: no group RCD and no phase with the typical values (004/FR-019).
+      calculated: {
+        groupRcd: { value: null, fixed: false },
+        phase: { value: null, fixed: false },
+      },
     })
     expect(wrapper.emitted('placed')?.[0]?.[0]).toBe(childId)
   })

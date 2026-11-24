@@ -36,13 +36,23 @@ const hall = zoneRow({ id: 'zn-hall', name: 'Коридор' })
 const fridge = loadTypeRow({ id: 'lt-fridge', name: 'Холодильник', ratedPowerKw: 0.3 })
 const kitchen = zoneRow({ id: 'zn-kitchen', name: 'Кухня', rcdRequired: true, leakageMa: 30 })
 const relay = incomingDeviceRow({ id: 'iw-relay', name: 'Реле напруги' })
-const meter = incomingDeviceRow({ id: 'iw-meter', name: 'Лічильник', width1ph: 6, width3ph: 8 })
+const isolator = incomingDeviceRow({
+  id: 'iw-isolator',
+  name: 'Рубильник',
+  width1ph: 2,
+  width3ph: 4,
+})
 
-/** What a new panel holds beside its structure: nothing chosen, marked or calculated (003/FR-009). */
+/**
+ * What a new panel holds beside its structure: nothing chosen, marked or calculated (003/FR-009), and
+ * no «Фазність вводу» of its own (004/FR-023).
+ */
 const newPanelFields = (rows) => ({
+  feedPhases: null,
   overrides: {
     moduleReservePct: null,
     separateRcdMode: null,
+    useGroupRcds: null,
     maxLinesPerGroupRcd: null,
     neutralBreak: null,
     selectiveFeederRcd: null,
@@ -216,7 +226,7 @@ describe('treeOps.addNode — a new panel takes the incoming device rows (003/FR
   }
 
   it('copies every row with install: false, in table order, and leaves the rest empty', () => {
-    const panel = addPanel([relay, meter])
+    const panel = addPanel([relay, isolator])
     expect(panel).toEqual({
       id: panel.id,
       kind: 'panel',
@@ -224,16 +234,16 @@ describe('treeOps.addNode — a new panel takes the incoming device rows (003/FR
       parentId: 'root',
       childIds: [],
       childrenKind: 'undecided',
-      ...newPanelFields([relay, meter]),
+      ...newPanelFields([relay, isolator]),
     })
   })
 
   it('holds copies, never the rows it was handed, and leaves those rows as they were', () => {
-    const panel = addPanel([relay, meter])
+    const panel = addPanel([relay, isolator])
     expect(panel.incomingDevices[0]).not.toBe(relay)
-    expect(panel.incomingDevices[1]).not.toBe(meter)
+    expect(panel.incomingDevices[1]).not.toBe(isolator)
     expect(relay).not.toHaveProperty('install')
-    expect(meter).not.toHaveProperty('install')
+    expect(isolator).not.toHaveProperty('install')
   })
 
   it('gives a panel no marks when the table is empty', () => {
@@ -449,7 +459,10 @@ describe('treeOps.wrapChildrenInPanel (FR-016)', () => {
 
   it('builds the new panel as addNode does, with copies of the rows it is handed (003/FR-009)', () => {
     const { nodes } = twoPanelsWithConsumers()
-    const { nodes: next, nodeId } = wrapChildrenInPanel(nodes, 'p2', 'Освітлення', [relay, meter])
+    const { nodes: next, nodeId } = wrapChildrenInPanel(nodes, 'p2', 'Освітлення', [
+      relay,
+      isolator,
+    ])
     expect(next[nodeId]).toEqual({
       id: nodeId,
       kind: 'panel',
@@ -457,7 +470,7 @@ describe('treeOps.wrapChildrenInPanel (FR-016)', () => {
       parentId: 'p2',
       childIds: ['c1', 'c2'],
       childrenKind: 'consumers',
-      ...newPanelFields([relay, meter]),
+      ...newPanelFields([relay, isolator]),
     })
     expect(next[nodeId].incomingDevices[0]).not.toBe(relay)
   })

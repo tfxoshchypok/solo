@@ -83,15 +83,16 @@ export const PROJECT_PROPERTY_SCHEMAS = {
   supplyPhases: v.nullable(v.picklist([1, 3])),
   moduleReservePct: v.nullable(v.pipe(v.number(), v.finite(), v.minValue(0))),
   separateRcdMode: v.nullable(v.picklist(['rcbo', 'mcbRcd'])),
+  useGroupRcds: v.nullable(v.boolean()),
   maxLinesPerGroupRcd: v.nullable(v.pipe(v.number(), v.integer(), v.minValue(1))),
   neutralBreak: v.nullable(v.boolean()),
   selectiveFeederRcd: v.nullable(v.boolean()),
 }
 
-/** All six on the entry, every key present (003/FR-003). */
+/** All seven on the entry, every key present (003/FR-003, 004/FR-021). */
 export const ProjectPropertiesSchema = v.object(PROJECT_PROPERTY_SCHEMAS)
 
-/** A panel's own values: the five that may be overridden, `supplyPhases` not among them (003/FR-004). */
+/** A panel's own values: the six that may be overridden, `supplyPhases` not among them (003/FR-004). */
 export const PanelOverridesSchema = v.object(
   Object.fromEntries(
     Object.entries(PROJECT_PROPERTY_SCHEMAS).filter(([key]) => key !== 'supplyPhases'),
@@ -113,17 +114,64 @@ export const BuySeparatelySchema = v.object({
   blankingPlates: v.boolean(),
 })
 
-// Nothing in this feature computes a value, so each calculated field is `null` (research R6).
+// The calculated fields (004/FR-019, 004/FR-020). Each is `null` while it follows the calculation in
+// memory, or holds a value with `fixed`: `true` when the electrician fixed it, so nothing changes it by
+// itself; `false` for the calculation's value written into the file at save time.
+const GroupRcdValueSchema = v.object({
+  number: v.pipe(v.number(), v.integer(), v.minValue(1)),
+  rcdType: v.string(),
+  leakageMa: v.number(),
+})
+const calculatedEntry = (valueSchema) =>
+  v.nullable(v.object({ value: v.nullable(valueSchema), fixed: v.boolean() }))
+// A list fixed row by row: `own` holds the rows the electrician fixed, by row name.
+const calculatedRows = (valueSchema, rowSchema) =>
+  v.nullable(
+    v.object({
+      value: v.nullable(valueSchema),
+      fixed: v.boolean(),
+      own: v.optional(v.record(v.string(), rowSchema)),
+    }),
+  )
 const PanelCalculatedSchema = v.object({
-  enclosure: v.null(),
-  deviceComposition: v.null(),
-  accessoryQuantities: v.null(),
-  groupRcd: v.null(),
-  phase: v.null(),
+  enclosure: calculatedEntry(v.object({ rowModularity: v.number(), rowCount: v.number() })),
+  deviceComposition: calculatedRows(
+    v.array(
+      v.object({
+        kind: v.picklist([
+          'incomingBreaker',
+          'incomingDevice',
+          'breaker',
+          'rcbo',
+          'rcd',
+          'selectiveRcd',
+          'groupRcd',
+        ]),
+        poles: v.nullable(v.string()),
+        name: v.nullable(v.string()),
+        groupRcd: v.nullable(v.object({ rcdType: v.string(), leakageMa: v.number() })),
+        quantity: v.pipe(v.number(), v.integer(), v.minValue(1)),
+      }),
+    ),
+    v.pipe(v.number(), v.integer(), v.minValue(0)),
+  ),
+  accessoryQuantities: calculatedRows(
+    v.object({
+      enclosure: v.number(),
+      groupNeutralBars: v.array(v.number()),
+      commonNeutralBar: v.number(),
+      peBar: v.number(),
+      cableGlands: v.number(),
+      blankingPlates: v.nullable(v.number()),
+    }),
+    v.nullable(v.number()),
+  ),
+  groupRcd: calculatedEntry(GroupRcdValueSchema),
+  phase: calculatedEntry(v.array(v.picklist(['L1', 'L2', 'L3']))),
 })
 const ConsumerCalculatedSchema = v.object({
-  groupRcd: v.null(),
-  phase: v.null(),
+  groupRcd: calculatedEntry(GroupRcdValueSchema),
+  phase: calculatedEntry(v.array(v.picklist(['L1', 'L2', 'L3']))),
 })
 
 // ---------------------------------------------------------------- nodes (FR-003)
@@ -151,6 +199,9 @@ export const PanelNodeSchema = v.object({
   parentId: Id,
   childIds: v.array(Id),
   childrenKind: ChildrenKindSchema,
+  // The panel's own «Фазність вводу» (004/FR-023, research R15). Not an override of the project's:
+  // while empty, the calculation works it from the consumers below.
+  feedPhases: v.nullable(v.picklist([1, 3])),
   overrides: PanelOverridesSchema,
   incomingDevices: v.array(IncomingDeviceCopySchema),
   buySeparately: BuySeparatelySchema,

@@ -1,5 +1,6 @@
-// The six project properties, in the order of data-model.md *Project properties*: how the inspector
+// The seven project properties, in the order of data-model.md *Project properties*: how the inspector
 // labels each, how it is edited, and whether a panel may hold its own value (003/FR-001, 003/FR-004).
+// «Групування ліній під ПЗВ» comes with the panel calculation (004/FR-021).
 // The rules a value must meet are the schemas in `src/schemas/index.js`.
 
 /**
@@ -35,6 +36,7 @@ export const PROJECT_PROPERTIES = [
     ],
     overridable: true,
   },
+  { key: 'useGroupRcds', label: 'Групування ліній під ПЗВ', kind: 'yesno', overridable: true },
   {
     key: 'maxLinesPerGroupRcd',
     label: 'Макс. ліній на групове ПЗВ',

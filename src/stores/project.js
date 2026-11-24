@@ -10,6 +10,7 @@ import { getFs } from '@/services/fs/index.js'
 import { ProjectFileService, denormalize, normalize } from '@/services/ProjectFileService.js'
 import { LoadError } from '@/services/LoadError.js'
 import { useTreeStore } from '@/modules/tree/stores/tree.js'
+import { withAutoValues } from '@/modules/tree/engine/panelCalculation.js'
 
 const DEFAULT_NAME = 'Новий проект'
 
@@ -70,10 +71,13 @@ export const useProjectStore = defineStore('project', () => {
     }
   }
 
-  /** The project as it would be written right now. */
+  /**
+   * The project as it would be written right now, every calculated value included: the fixed ones as
+   * they are, the others as the calculation gives them (004/FR-020).
+   */
   function snapshot() {
     return denormalize(
-      { rootId: tree.rootId, nodes: tree.nodes },
+      { rootId: tree.rootId, nodes: withAutoValues(tree.nodes, tree.calculation) },
       {
         name: name.value,
         createdAt: createdAt.value ?? undefined,

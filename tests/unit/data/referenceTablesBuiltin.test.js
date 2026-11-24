@@ -105,7 +105,6 @@ const DEVICE_WIDTHS = [
 const INCOMING_DEVICES = [
   { name: 'Реле напруги', width1ph: 2, width3ph: 4 },
   { name: 'ОПН', width1ph: 2, width3ph: 4 },
-  { name: 'Лічильник', width1ph: 6, width3ph: 8 },
   { name: 'Рубильник', width1ph: 2, width3ph: 4 },
 ]
 
@@ -123,10 +122,10 @@ const withoutId = (row) => {
 }
 
 describe('the three new tables are the spec’s Reference Table Columns (003/SC-001, 003/FR-014)', () => {
-  it('ships 16 enclosure sizes, 5 device widths and 4 incoming devices', () => {
+  it('ships 16 enclosure sizes, 5 device widths and 3 incoming devices', () => {
     expect(builtin.enclosureSizes).toHaveLength(16)
     expect(builtin.deviceWidths).toHaveLength(5)
-    expect(builtin.incomingDevices).toHaveLength(4)
+    expect(builtin.incomingDevices).toHaveLength(3)
   })
 
   for (const [table, expected] of TABLES_003) {

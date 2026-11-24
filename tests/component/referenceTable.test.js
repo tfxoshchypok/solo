@@ -290,10 +290,10 @@ describe('the three 003 tables (003/FR-013, 003/FR-016, 003/FR-017; User Story 4
     expect(rows()).toHaveLength(5)
   })
 
-  it('shows the incoming devices with «Апарат», «1ф» and «3ф», with 4 rows, and refuses 0 in «1ф»', async () => {
+  it('shows the incoming devices with «Апарат», «1ф» and «3ф», with 3 rows, and refuses 0 in «1ф»', async () => {
     const store = mountTable('incomingDevices')
     expect(headers()).toEqual(['Апарат', '1ф', '3ф'])
-    expect(rows()).toHaveLength(4)
+    expect(rows()).toHaveLength(3)
     const before = store.tables
 
     await commit(cellOf(rowNamed('Реле напруги'), 'width1ph'), '0')

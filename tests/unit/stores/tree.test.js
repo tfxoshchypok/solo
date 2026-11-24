@@ -4,7 +4,7 @@ import { useTreeStore } from '@/modules/tree/stores/tree.js'
 import { useReferenceTablesStore } from '@/modules/reference/stores/referenceTables.js'
 import { ReferenceTablesFileService } from '@/services/ReferenceTablesFileService.js'
 import { setFs, MemoryFs } from '@/services/fs/index.js'
-import { renameNode, RuleError } from '@/modules/tree/engine/treeOps.js'
+import { renameNode, RuleError, setNote } from '@/modules/tree/engine/treeOps.js'
 import { tree, consumer } from '../../fixtures/tree.js'
 
 beforeEach(() => {
@@ -59,11 +59,12 @@ describe('tree store undo history after a project load (FR-011)', () => {
     store.setTree(loadedProject())
     store.reset()
     expect(store.nodeCount).toBe(1)
-    store.nodes = renameNode(store.nodes, store.rootId, 'Новий ввід')
+    const entry = store.nodes[store.rootId]
+    store.nodes = setNote(store.nodes, store.rootId, 'Ввід 380 В')
     store.history.commit()
     store.history.undo()
     expect(store.nodeCount).toBe(1)
-    expect(store.nodes[store.rootId].name).toBe('Ввід')
+    expect(store.nodes[store.rootId]).toEqual(entry)
   })
 })
 
@@ -332,11 +333,11 @@ describe('the tree store gives new nodes the 003 keys (003/FR-003, 003/FR-009)',
   /** The shipped incoming device rows as a new panel copies them: each marked not to install. */
   const shippedCopies = () => {
     const rows = useReferenceTablesStore().tables.incomingDevices
-    expect(rows).toHaveLength(4)
+    expect(rows).toHaveLength(3)
     return rows.map((row) => ({ ...row, install: false }))
   }
 
-  it('reset gives the entry all six project properties, empty', () => {
+  it('reset gives the entry all seven project properties, empty', () => {
     const store = useTreeStore()
     store.setTree(loadedProject())
     store.reset()
@@ -344,6 +345,7 @@ describe('the tree store gives new nodes the 003 keys (003/FR-003, 003/FR-009)',
       supplyPhases: null,
       moduleReservePct: null,
       separateRcdMode: null,
+      useGroupRcds: null,
       maxLinesPerGroupRcd: null,
       neutralBreak: null,
       selectiveFeederRcd: null,
@@ -449,6 +451,24 @@ describe('tree store setPanelOverride is one undo step (003/FR-021, US2 scenario
   })
 })
 
+describe('tree store setPanelFeedPhases is one undo step (004/FR-023)', () => {
+  const steps = (store) => store.history.undoStack.length
+
+  it('commits one step, and undo after a reset brings the own value back', () => {
+    const store = useTreeStore()
+    store.setTree(loadedProject())
+    const before = steps(store)
+
+    store.setPanelFeedPhases('p1', 3)
+    expect(store.nodes.p1.feedPhases).toBe(3)
+    expect(steps(store)).toBe(before + 1)
+
+    store.setPanelFeedPhases('p1', null)
+    store.history.undo()
+    expect(store.nodes.p1.feedPhases).toBe(3)
+  })
+})
+
 describe('tree store marks (003/FR-009, 003/FR-021, 003/SC-006, US3 scenarios 4–5)', () => {
   const steps = (store) => store.history.undoStack.length
   const names = (rows) => rows.map((row) => row.name)
@@ -472,14 +492,14 @@ describe('tree store marks (003/FR-009, 003/FR-021, 003/SC-006, US3 scenarios 4�
   })
 
   describe('after edits of the incoming devices table', () => {
-    /** Adds «Перемикач мережа-генератор», renames and widens «Лічильник», then deletes it. */
+    /** Adds «Перемикач мережа-генератор», renames and widens «Рубильник», then deletes it. */
     async function editTable() {
       const reference = useReferenceTablesStore()
-      const meter = reference.tables.incomingDevices.find((row) => row.name === 'Лічильник')
+      const isolator = reference.tables.incomingDevices.find((row) => row.name === 'Рубильник')
       await reference.addRow('incomingDevices', 'Перемикач мережа-генератор')
-      await reference.updateCell('incomingDevices', meter.id, 'name', 'Лічильник двотарифний')
-      await reference.updateCell('incomingDevices', meter.id, 'width1ph', '3')
-      await reference.deleteRow('incomingDevices', meter.id)
+      await reference.updateCell('incomingDevices', isolator.id, 'name', 'Рубильник 63 А')
+      await reference.updateCell('incomingDevices', isolator.id, 'width1ph', '3')
+      await reference.deleteRow('incomingDevices', isolator.id)
     }
 
     beforeEach(() => {
@@ -513,12 +533,292 @@ describe('tree store marks (003/FR-009, 003/FR-021, 003/SC-006, US3 scenarios 4�
       expect(names(store.nodes[floorId].incomingDevices)).toEqual([
         'Реле напруги',
         'ОПН',
-        'Рубильник',
         'Перемикач мережа-генератор',
       ])
       expect(store.nodes[floorId].incomingDevices).toEqual(
         useReferenceTablesStore().tables.incomingDevices.map((row) => ({ ...row, install: false })),
       )
     })
+  })
+})
+
+describe('the tree store calculates every panel (004/FR-019)', () => {
+  /**
+   * Entry → «Кухня» with five consumers whose zone needs no RCD: six 1P breakers in all, 8 modules
+   * with the reserve, so 12 × 1. Two modules a breaker make 15, so 18 × 1.
+   */
+  function kitchen(store) {
+    const zone = useReferenceTablesStore().tables.zones.find(
+      (row) => row.name === 'Критична безперервна лінія',
+    )
+    store.setTree(
+      tree({
+        id: 'root',
+        kind: 'entry',
+        name: 'Ввід',
+        children: [
+          {
+            id: 'p1',
+            kind: 'panel',
+            name: 'Кухня',
+            children: ['c1', 'c2', 'c3', 'c4', 'c5'].map((id) => consumer(id, { zone })),
+          },
+        ],
+      }),
+    )
+  }
+  const breakerPoles = (store) =>
+    store.results.panels.p1.devices
+      .filter((device) => device.kind === 'breaker')
+      .map((device) => device.poles)
+  const enclosure = (store) => store.results.panels.p1.enclosure
+  const SMALL = { rowModularity: 12, rowCount: 1 }
+  const LARGER = { rowModularity: 18, rowCount: 1 }
+
+  it('follows a project property, and undo brings the results back', () => {
+    const store = useTreeStore()
+    kitchen(store)
+    expect(breakerPoles(store)).toEqual(Array(5).fill('1P'))
+    expect(enclosure(store)).toEqual(SMALL)
+
+    store.setProjectProperty('neutralBreak', true)
+    expect(breakerPoles(store)).toEqual(Array(5).fill('1P+N'))
+    expect(enclosure(store)).toEqual(LARGER)
+
+    store.history.undo()
+    expect(breakerPoles(store)).toEqual(Array(5).fill('1P'))
+    expect(enclosure(store)).toEqual(SMALL)
+  })
+
+  it('follows an edit in «Ширина за полюсністю» with no history step', async () => {
+    setFs(new MemoryFs({ dataDir: '/memfs/data' }))
+    try {
+      const store = useTreeStore()
+      const reference = useReferenceTablesStore()
+      kitchen(store)
+      const steps = store.history.undoStack.length
+      expect(enclosure(store)).toEqual(SMALL)
+
+      const onePole = reference.tables.deviceWidths.find((row) => row.name === '1P')
+      await reference.updateCell('deviceWidths', onePole.id, 'widthModules', '2')
+
+      expect(store.results.panels.p1.occupiedModules).toBe(12)
+      expect(enclosure(store)).toEqual(LARGER)
+      expect(store.nodes.p1.calculated.enclosure).toEqual({ value: LARGER, fixed: false })
+      expect(store.history.undoStack.length).toBe(steps)
+    } finally {
+      await ReferenceTablesFileService.flush().catch(() => {})
+      setFs(null)
+    }
+  })
+})
+
+describe('the calculated values: automatic until the electrician fixes them (004/FR-019)', () => {
+  /** Entry → «Кухня» with two lighting lines; `calculated` as given, the rest empty. */
+  function kitchen(store, calculated = {}) {
+    const zone = useReferenceTablesStore().tables.zones.find(
+      (row) => row.name === 'Критична безперервна лінія',
+    )
+    store.setTree(
+      tree({
+        id: 'root',
+        kind: 'entry',
+        name: 'Ввід',
+        children: [
+          {
+            id: 'p1',
+            kind: 'panel',
+            name: 'Кухня',
+            calculated,
+            children: ['c1', 'c2'].map((id) => consumer(id, { zone })),
+          },
+        ],
+      }),
+    )
+  }
+  const shown = (store, field, nodeId = 'p1') => store.shownValue(nodeId, field)
+  const entry = (store, field, nodeId = 'p1') => store.nodes[nodeId].calculated[field]
+  const steps = (store) => store.history.undoStack.length
+  /** Adds a third lighting line to «Кухня», as the add-consumer dialog does. */
+  function addLine(store) {
+    const { zones, loadTypes } = useReferenceTablesStore().tables
+    const zone = zones.find((row) => row.name === 'Критична безперервна лінія')
+    const loadType = loadTypes.find((row) => row.name === 'Освітлення загальне')
+    return store.add({ parentId: 'p1', kind: 'consumer', name: 'c3', loadType, zone })
+  }
+  const LARGE = { rowModularity: 24, rowCount: 1 }
+
+  it('lets the values nobody fixed follow every change, with no proposal', () => {
+    const store = useTreeStore()
+    kitchen(store)
+    expect(shown(store, 'accessoryQuantities').cableGlands).toBe(3)
+
+    addLine(store)
+
+    expect(shown(store, 'accessoryQuantities').cableGlands).toBe(4)
+    expect(entry(store, 'accessoryQuantities').fixed).toBe(false)
+    expect(store.proposals).toEqual([])
+  })
+
+  it('keeps a value set by hand, and proposes the calculation’s once a change moves it', () => {
+    const store = useTreeStore()
+    kitchen(store)
+
+    const chosen = { rowModularity: 18, rowCount: 1 }
+
+    store.setCalculated('p1', 'enclosure', chosen)
+    store.setNote('p1', 'біля вікна')
+    expect(store.proposals).toEqual([])
+
+    // 3 modules with a 600 % reserve need 21: the calculation now gives 24 × 1.
+    store.setProjectProperty('moduleReservePct', 600)
+    expect(shown(store, 'enclosure')).toEqual(chosen)
+    expect(store.proposals[0].rows).toEqual([
+      expect.objectContaining({ field: 'enclosure', current: chosen, proposed: LARGE }),
+    ])
+  })
+
+  it('fixes with «Зафіксувати» the panel’s enclosure, composition and quantities and its lines’ group RCD and phase, in one undo step', () => {
+    const store = useTreeStore()
+    kitchen(store)
+    const before = steps(store)
+    const quantities = shown(store, 'accessoryQuantities')
+
+    store.fixPanel('p1')
+
+    expect(Object.keys(entry(store, 'accessoryQuantities').own)).toEqual([
+      'enclosure',
+      'commonNeutralBar',
+      'peBar',
+      'cableGlands',
+      'blankingPlates',
+    ])
+    expect(entry(store, 'enclosure')?.fixed).toBe(true)
+    expect(entry(store, 'phase', 'c1')?.fixed).toBe(true)
+    expect(Object.keys(entry(store, 'deviceComposition').own)).toHaveLength(2)
+    expect(steps(store)).toBe(before + 1)
+
+    addLine(store)
+    expect(shown(store, 'accessoryQuantities')).toEqual(quantities)
+    expect(store.proposals[0].panelId).toBe('p1')
+  })
+
+  it('fixes the proposals as accepted, a value chosen over one included, in one undo step', () => {
+    const store = useTreeStore()
+    kitchen(store)
+    store.fixPanel('p1')
+    addLine(store)
+    const glands = store.proposals[0].rows.find(({ row }) => row === 'cableGlands')
+    expect(glands).toMatchObject({ current: 3, proposed: 4 })
+    const before = steps(store)
+
+    store.acceptProposals('p1', { [glands.key]: 6 })
+
+    expect(shown(store, 'accessoryQuantities')).toMatchObject({ cableGlands: 6, peBar: 4 })
+    expect(entry(store, 'accessoryQuantities').own).toMatchObject({ cableGlands: 6, peBar: 4 })
+    expect(store.proposals).toEqual([])
+    expect(steps(store)).toBe(before + 1)
+  })
+
+  it('fixes one row of a list and lets the other rows follow the calculation', () => {
+    const store = useTreeStore()
+    kitchen(store)
+
+    store.setCalculatedRows('p1', 'accessoryQuantities', { cableGlands: 7 })
+    addLine(store)
+
+    expect(shown(store, 'accessoryQuantities')).toMatchObject({ cableGlands: 7, peBar: 4 })
+    expect(store.proposals[0].rows.map(({ row }) => row)).toEqual(['cableGlands'])
+
+    store.keepAllProposals()
+    store.resetCalculated('p1', 'accessoryQuantities', 'cableGlands')
+    expect(shown(store, 'accessoryQuantities').cableGlands).toBe(4)
+  })
+
+  it('leaves the fixed values on «Залишити», and does not ask again until a change moves them', () => {
+    const store = useTreeStore()
+    kitchen(store)
+    store.fixPanel('p1')
+    const quantities = shown(store, 'accessoryQuantities')
+    addLine(store)
+
+    store.keepProposals('p1')
+    store.setNote('p1', 'біля вікна')
+
+    expect(shown(store, 'accessoryQuantities')).toEqual(quantities)
+    expect(store.proposals).toEqual([])
+  })
+
+  it('gives a field back to the calculation with «Скинути»', () => {
+    const store = useTreeStore()
+    kitchen(store)
+    store.setCalculated('p1', 'enclosure', LARGE)
+
+    store.resetCalculated('p1', 'enclosure')
+
+    expect(entry(store, 'enclosure')).toEqual({
+      value: store.calculation.p1.enclosure,
+      fixed: false,
+    })
+  })
+
+  it('proposes on request every fixed value the calculation gives otherwise', () => {
+    const store = useTreeStore()
+    kitchen(store)
+    store.fixPanel('p1')
+    store.setCalculated('p1', 'enclosure', LARGE)
+
+    store.checkAll()
+
+    expect(store.proposals[0].rows.map(({ field }) => field)).toEqual(['enclosure'])
+  })
+
+  it('opens a file with every value as saved, nothing calculated again, until a change moves one', () => {
+    const store = useTreeStore()
+    kitchen(store, {
+      enclosure: { value: LARGE, fixed: true },
+      accessoryQuantities: {
+        value: {
+          enclosure: 1,
+          groupNeutralBars: [],
+          commonNeutralBar: 9,
+          peBar: 9,
+          cableGlands: 9,
+          blankingPlates: 9,
+        },
+        fixed: false,
+      },
+    })
+
+    // The file's quantities are not those the calculation gives now (3 glands): they stay as saved.
+    expect(shown(store, 'enclosure')).toEqual(LARGE)
+    expect(shown(store, 'accessoryQuantities').cableGlands).toBe(9)
+    expect(store.proposals).toEqual([])
+
+    addLine(store)
+    expect(shown(store, 'accessoryQuantities').cableGlands).toBe(4)
+    expect(shown(store, 'enclosure')).toEqual(LARGE)
+  })
+
+  it('proposes what an edit in «Довідники» moves in a fixed value, leaving it as it is, with no history step', async () => {
+    setFs(new MemoryFs({ dataDir: '/memfs/data' }))
+    try {
+      const store = useTreeStore()
+      const reference = useReferenceTablesStore()
+      kitchen(store)
+      store.fixPanel('p1')
+      const before = steps(store)
+      const fixed = entry(store, 'enclosure')
+
+      const onePole = reference.tables.deviceWidths.find((row) => row.name === '1P')
+      await reference.updateCell('deviceWidths', onePole.id, 'widthModules', '5')
+
+      expect(entry(store, 'enclosure')).toBe(fixed)
+      expect(steps(store)).toBe(before)
+      expect(store.proposals[0].rows.map(({ field }) => field)).toContain('enclosure')
+    } finally {
+      await ReferenceTablesFileService.flush().catch(() => {})
+      setFs(null)
+    }
   })
 })

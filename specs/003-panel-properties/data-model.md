@@ -29,8 +29,8 @@ tab order:
     // … 5 shipped
   ],
   incomingDevices: [
-    { id: 'iw-51d7…', name: 'Лічильник', width1ph: 6, width3ph: 8 },
-    // … 4 shipped
+    { id: 'iw-c240…', name: 'Рубильник', width1ph: 2, width3ph: 4 },
+    // … 3 shipped
   ],
 }
 ```
@@ -144,7 +144,6 @@ IncomingDeviceWidth (all four keys, id included) + install: boolean
   "incomingDevices": [
     { "id": "iw-0b3a…", "name": "Реле напруги", "width1ph": 2, "width3ph": 4, "install": true },
     { "id": "iw-6e19…", "name": "ОПН", "width1ph": 2, "width3ph": 4, "install": true },
-    { "id": "iw-51d7…", "name": "Лічильник", "width1ph": 6, "width3ph": 8, "install": true },
     { "id": "iw-c240…", "name": "Рубильник", "width1ph": 2, "width3ph": 4, "install": false } ],
   "buySeparately": { "neutralBars": false, "peBar": false, "combBusbars": true,
                      "cableGlands": false, "blankingPlates": true },

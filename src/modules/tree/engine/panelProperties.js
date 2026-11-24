@@ -72,6 +72,17 @@ export function setPanelOverride(nodes, panelId, key, value) {
   })
 }
 
+/**
+ * Sets the panel's own «Фазність вводу», 1 or 3, or clears it with `null` so the calculation works it
+ * from the consumers below again (004/FR-023, research R15). The editor offers only 1ф and 3ф.
+ * @returns {object} nodes
+ */
+export function setPanelFeedPhases(nodes, panelId, value) {
+  return produce(nodes, (draft) => {
+    draft[panelId].feedPhases = value
+  })
+}
+
 /** Marks one device of the panel's copy to install, or clears the mark (003/FR-010). */
 export function setIncomingDeviceMark(nodes, panelId, deviceId, install) {
   return produce(nodes, (draft) => {

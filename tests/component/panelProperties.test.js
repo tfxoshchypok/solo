@@ -1,5 +1,5 @@
 // The properties of «Ввід» and the values a panel inherits from them, in the inspector (003/FR-001 …
-// 003/FR-008). The entry edits the six project properties; a panel shows the five overridable ones
+// 003/FR-008). The entry edits the seven project properties; a panel shows the six overridable ones
 // empty, with the project's value as the placeholder and the mark «з проекту» (research R10, R11).
 //
 // Hooks the component provides for these tests: the entry's group carries `data-project-properties`
@@ -50,14 +50,21 @@ const PROPERTIES = [
   ['supplyPhases', 'Фазність вводу'],
   ['moduleReservePct', 'Резерв модулів, %'],
   ['separateRcdMode', 'Виконання окремого ПЗВ'],
+  ['useGroupRcds', 'Групування ліній під ПЗВ'],
   ['maxLinesPerGroupRcd', 'Макс. ліній на групове ПЗВ'],
   ['neutralBreak', 'Розрив нейтралі'],
   ['selectiveFeederRcd', 'Селективне ПЗВ на лінії живлення підщитка'],
 ]
-const SIX_LABELS = PROPERTIES.map(([, label]) => label)
+const PROPERTY_LABELS = PROPERTIES.map(([, label]) => label)
 const OVERRIDABLE = PROPERTIES.filter(([key]) => key !== 'supplyPhases')
 /** The properties edited with a select — a choice or yes/no; the other two are number inputs. */
-const SELECTS = ['supplyPhases', 'separateRcdMode', 'neutralBreak', 'selectiveFeederRcd']
+const SELECTS = [
+  'supplyPhases',
+  'separateRcdMode',
+  'useGroupRcds',
+  'neutralBreak',
+  'selectiveFeederRcd',
+]
 
 const labels = () => wrapper.findAllComponents(NFormItem).map((item) => item.props('label'))
 const fieldsIn = (group) =>
@@ -114,16 +121,16 @@ describe('entry (003/FR-001, 003/FR-002, 003/FR-003)', () => {
     return tree.nodes[tree.rootId].projectProperties[key]
   }
 
-  it('shows the six properties of a new project below «Назва» and «Нотатка», in order, all empty', async () => {
+  it('shows the seven properties of a new project below «Назва» and «Нотатка», in order, all empty with the typical value in grey (004/FR-002)', async () => {
     useTreeStore().reset()
     mountInspector()
     await flushPromises()
 
-    expect(labels()).toEqual(['Назва', 'Нотатка', ...SIX_LABELS])
-    expect(groupLabels('project-properties')).toEqual(SIX_LABELS)
+    expect(labels()).toEqual(['Назва', 'Нотатка', ...PROPERTY_LABELS])
+    expect(groupLabels('project-properties')).toEqual(PROPERTY_LABELS)
     for (const [key] of PROPERTIES) {
       expectEmpty('project-properties', key)
-      expect(placeholderOf('project-properties', key), key).toBe('')
+      expect(placeholderOf('project-properties', key), key).not.toBe('')
     }
   })
 
@@ -210,7 +217,7 @@ describe('panel shows inherited values (003/FR-005, 003/FR-007, 003/FR-008, 003/
     return tree
   }
 
-  it('shows the five overridable properties on a panel and a sub-panel, without «Фазність вводу» (scenario 2)', async () => {
+  it('shows the six overridable properties on a panel and a sub-panel, without «Фазність вводу» (scenario 2)', async () => {
     const tree = mountProject()
 
     for (const nodeId of ['garage', 'shop']) {
@@ -220,27 +227,26 @@ describe('panel shows inherited values (003/FR-005, 003/FR-007, 003/FR-008, 003/
     }
   })
 
-  it('leaves each empty, with the project’s value as the placeholder and the mark «з проекту»', async () => {
+  it('leaves each empty, with the project’s value as the placeholder and the mark «з проекту», or the typical value marked «типове» where the project has none', async () => {
     const tree = mountProject()
-    const placeholders = {
-      moduleReservePct: '20',
-      separateRcdMode: 'диф',
-      maxLinesPerGroupRcd: '',
-      neutralBreak: 'так',
-      selectiveFeederRcd: '',
-    }
+    const fromProject = { moduleReservePct: '20', separateRcdMode: 'диф', neutralBreak: 'так' }
 
     for (const nodeId of ['garage', 'shop']) {
       await show(tree, nodeId)
       for (const [key] of OVERRIDABLE) {
         expectEmpty('panel-properties', key)
-        expect(placeholderOf('panel-properties', key), `${nodeId} ${key}`).toBe(placeholders[key])
-        expect(inheritedMark(key), `${nodeId} ${key}`).toBe('з проекту')
+        if (key in fromProject) {
+          expect(placeholderOf('panel-properties', key), `${nodeId} ${key}`).toBe(fromProject[key])
+          expect(inheritedMark(key), `${nodeId} ${key}`).toBe('з проекту')
+        } else {
+          expect(placeholderOf('panel-properties', key), `${nodeId} ${key}`).not.toBe('')
+          expect(inheritedMark(key), `${nodeId} ${key}`).toBe('типове')
+        }
       }
     }
   })
 
-  it('follows the project: a reserve of 25 shows on both, and a cleared one leaves both empty and marked (scenarios 4, 5)', async () => {
+  it('follows the project: a reserve of 25 shows on both, and a cleared one shows the typical value marked «типове» (scenarios 4, 5)', async () => {
     const tree = mountProject()
 
     tree.setProjectProperty('moduleReservePct', 25)
@@ -254,8 +260,8 @@ describe('panel shows inherited values (003/FR-005, 003/FR-007, 003/FR-008, 003/
     for (const nodeId of ['garage', 'shop']) {
       await show(tree, nodeId)
       expectEmpty('panel-properties', 'moduleReservePct')
-      expect(placeholderOf('panel-properties', 'moduleReservePct'), nodeId).toBe('')
-      expect(inheritedMark('moduleReservePct'), nodeId).toBe('з проекту')
+      expect(placeholderOf('panel-properties', 'moduleReservePct'), nodeId).not.toBe('')
+      expect(inheritedMark('moduleReservePct'), nodeId).toBe('типове')
     }
   })
 })
@@ -450,18 +456,18 @@ describe('marks (003/FR-009, 003/FR-010)', () => {
     const { tree, first } = await mountFloors()
     const copied = tree.nodes[first].incomingDevices
 
-    expect(copied).toHaveLength(4)
+    expect(copied).toHaveLength(3)
     expect(boxLabels('install-marks')).toEqual(copied.map((device) => device.name))
     expect(boxLabels('buy-marks')).toEqual(ACCESSORY_LABELS)
-    expect([...boxStates('install-marks'), ...boxStates('buy-marks')]).toEqual(Array(9).fill(false))
+    expect([...boxStates('install-marks'), ...boxStates('buy-marks')]).toEqual(Array(8).fill(false))
   })
 
   it('checking marks changes only those marks of that panel, and a second one keeps the first', async () => {
     const { tree, first, second } = await mountFloors()
-    const [relay, , meter] = tree.nodes[first].incomingDevices
+    const [relay, , isolator] = tree.nodes[first].incomingDevices
 
     await tick(box('install-marks', 'device', relay.id), true)
-    await tick(box('install-marks', 'device', meter.id), true)
+    await tick(box('install-marks', 'device', isolator.id), true)
     await tick(box('buy-marks', 'accessory', 'peBar'), true)
     await tick(box('buy-marks', 'accessory', 'combBusbars'), true)
 
@@ -469,14 +475,13 @@ describe('marks (003/FR-009, 003/FR-010)', () => {
       true,
       false,
       true,
-      false,
     ])
     expect(tree.nodes[first].buySeparately).toEqual({
       ...NOTHING_BOUGHT,
       peBar: true,
       combBusbars: true,
     })
-    expect(boxStates('install-marks')).toEqual([true, false, true, false])
+    expect(boxStates('install-marks')).toEqual([true, false, true])
     expect(boxStates('buy-marks')).toEqual([false, true, true, false, false])
     expect(tree.nodes[second].incomingDevices.every((device) => !device.install)).toBe(true)
     expect(tree.nodes[second].buySeparately).toEqual(NOTHING_BOUGHT)
@@ -486,13 +491,13 @@ describe('marks (003/FR-009, 003/FR-010)', () => {
     const { tree, first } = await mountFloors()
     const reference = useReferenceTablesStore()
     const labels = tree.nodes[first].incomingDevices.map((device) => device.name)
-    const meter = reference.tables.incomingDevices.find((row) => row.name === 'Лічильник')
+    const isolator = reference.tables.incomingDevices.find((row) => row.name === 'Рубильник')
 
-    await reference.updateCell('incomingDevices', meter.id, 'name', 'Лічильник двотарифний')
+    await reference.updateCell('incomingDevices', isolator.id, 'name', 'Рубильник 63 А')
     await flushPromises()
     expect(boxLabels('install-marks')).toEqual(labels)
 
-    await reference.deleteRow('incomingDevices', meter.id)
+    await reference.deleteRow('incomingDevices', isolator.id)
     await flushPromises()
     expect(boxLabels('install-marks')).toEqual(labels)
   })
@@ -515,7 +520,9 @@ describe('calculated fields (003/FR-011, 003/FR-012, 003/SC-005)', () => {
             id: 'garage',
             kind: 'panel',
             name: 'Гараж',
-            children: [{ id: 'shop', kind: 'panel', name: 'Майстерня', children: [consumer('c1')] }],
+            children: [
+              { id: 'shop', kind: 'panel', name: 'Майстерня', children: [consumer('c1')] },
+            ],
           },
           { id: 'kitchen', kind: 'panel', name: 'Кухня', children: [] },
         ],
@@ -546,16 +553,15 @@ describe('calculated fields (003/FR-011, 003/FR-012, 003/SC-005)', () => {
     expect(groupLabels('calculated')).toEqual(LINE_FIELDS)
   })
 
-  it('keeps every one of them empty and disabled', async () => {
+  it('disables none of them (004/FR-019)', async () => {
     const tree = mountProject()
 
     for (const nodeId of ['garage', 'shop', 'c1']) {
       await show(tree, nodeId)
-      const inputs = fieldsIn('calculated').map((item) => item.find('input'))
-      expect(inputs.length, nodeId).toBeGreaterThan(0)
-      for (const input of inputs) {
-        expect(input.element.value, nodeId).toBe('')
-        expect(input.element.disabled, nodeId).toBe(true)
+      const fields = fieldsIn('calculated')
+      expect(fields.length, nodeId).toBeGreaterThan(0)
+      for (const field of fields) {
+        expect(field.find('[disabled], .n-base-selection--disabled').exists(), nodeId).toBe(false)
       }
     }
   })

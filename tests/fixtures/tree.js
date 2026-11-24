@@ -27,24 +27,33 @@ function walk(spec, parentId, nodes) {
   for (const child of children) walk(child, node.id, nodes)
 }
 
-/** The entry's six project properties, all empty (003/FR-003). */
+/** The entry's seven project properties, all empty (003/FR-003, 004/FR-021). */
 export function emptyProjectProperties() {
   return {
     supplyPhases: null,
     moduleReservePct: null,
     separateRcdMode: null,
+    useGroupRcds: null,
     maxLinesPerGroupRcd: null,
     neutralBreak: null,
     selectiveFeederRcd: null,
   }
 }
 
-/** The keys a new panel gets (003/FR-009), each object key overridable through the spec. */
-function panelFields({ overrides, incomingDevices = [], buySeparately, calculated }) {
+/** The keys a new panel gets (003/FR-009, 004/FR-023), each object key overridable through the spec. */
+function panelFields({
+  feedPhases = null,
+  overrides,
+  incomingDevices = [],
+  buySeparately,
+  calculated,
+}) {
   return {
+    feedPhases,
     overrides: {
       moduleReservePct: null,
       separateRcdMode: null,
+      useGroupRcds: null,
       maxLinesPerGroupRcd: null,
       neutralBreak: null,
       selectiveFeederRcd: null,

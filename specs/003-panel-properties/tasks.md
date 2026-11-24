@@ -105,7 +105,7 @@ this phase green first.
     *Reference Table Columns*, in order. Write the expected rows out in the test:
     - 16 `{ rowModularity, rowCount }` from 12×1 to 24×4;
     - 1P 1, 1P+N 2, 2P 2, 3P 3, 4P 4;
-    - Реле напруги 2/4, ОПН 2/4, Лічильник 6/8, Рубильник 2/4.
+    - Реле напруги 2/4, ОПН 2/4, Рубильник 2/4.
   - Every row has exactly the keys of data-model.md.
   - The ids match `/^es-[0-9a-f-]{36}$/`, `/^dw-…/` and `/^iw-…/` and are unique.
   - The 002 checks of `loadTypes` and `zones` stay as they are.
@@ -380,8 +380,8 @@ existing panel.
   - **Table edits.** After the following, an existing panel's `incomingDevices` deep-equals its copy
     from before:
     - `useReferenceTablesStore().addRow('incomingDevices', 'Перемикач мережа-генератор')`;
-    - `updateCell` of «Лічильник»'s name and `width1ph`;
-    - `deleteRow` of «Лічильник».
+    - `updateCell` of «Рубильник»'s name and `width1ph`;
+    - `deleteRow` of «Рубильник».
   - **New panel.** A panel added afterwards copies the table as it now is.
 - [X] T039 [P] [US3] In `tests/component/panelProperties.test.js`, `describe('marks (003/FR-009, 003/FR-010)')`,
   and in `tests/component/missingReference.test.js` (003/FR-009):

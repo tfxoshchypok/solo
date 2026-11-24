@@ -76,7 +76,7 @@ and they could hold "inherits" together with a stale value.
 every row of the incoming device widths table in table order, each row as `{ ...row, install: false }`:
 
 ```json
-{ "id": "iw-…", "name": "Лічильник", "width1ph": 6, "width3ph": 8, "install": false }
+{ "id": "iw-…", "name": "Рубильник", "width1ph": 2, "width3ph": 4, "install": false }
 ```
 
 Panels are created in exactly two places:

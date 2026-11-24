@@ -72,7 +72,7 @@ describe('wrapConsumersAndMove resolves a move-time block in one step (SC-002, F
 describe('wrapConsumersAndMove builds the wrapper as any new panel (003/FR-009)', () => {
   it('gives the wrapper a copy of the reference store’s incoming device rows, in one step', () => {
     const rows = useReferenceTablesStore().tables.incomingDevices
-    expect(rows).toHaveLength(4)
+    expect(rows).toHaveLength(3)
     const store = useTreeStore()
     store.setTree(twoBranches())
     const before = store.history.undoStack.length

@@ -11,6 +11,7 @@ import {
   AddOutline,
   ArrowRedoOutline,
   ArrowUndoOutline,
+  CalculatorOutline,
   DocumentOutline,
   FlashOutline,
   FolderOpenOutline,
@@ -21,6 +22,7 @@ import TreeCanvas from '../components/TreeCanvas.vue'
 import NodeInspector from '../components/NodeInspector.vue'
 import StructuralFixDialog from '../components/StructuralFixDialog.vue'
 import AddConsumerDialog from '../components/AddConsumerDialog.vue'
+import CalculationProposals from '../components/CalculationProposals.vue'
 import { useTreeStore } from '../stores/tree.js'
 import { RuleError, descendantIds } from '../engine/treeOps.js'
 import { useConfirm } from '@/composables/useConfirm.js'
@@ -309,6 +311,12 @@ useKeyboardTree({
       </n-space>
 
       <n-space size="small">
+        <n-button size="small" quaternary data-check-calculation @click="tree.checkAll()">
+          <template #icon
+            ><n-icon><CalculatorOutline /></n-icon
+          ></template>
+          Перевірити розрахунок
+        </n-button>
         <n-button
           size="small"
           quaternary
@@ -346,6 +354,8 @@ useKeyboardTree({
       @refused="onPickerRefused"
       @cancel="picking = false"
     />
+
+    <CalculationProposals />
 
     <StructuralFixDialog
       :error="refusal"
