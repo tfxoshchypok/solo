@@ -411,7 +411,16 @@ function commitSection() {
         </n-form-item>
       </div>
 
-      <n-tabs v-model:value="activeTab" type="line" size="small" class="groups" data-groups>
+      <!-- Built anew for each kind of node: the line under the active tab is placed when the tab changes,
+           and a panel's «Розрахунок» is another tab than a consumer's though the name is the same. -->
+      <n-tabs
+        :key="node.kind"
+        v-model:value="activeTab"
+        type="line"
+        size="small"
+        class="groups"
+        data-groups
+      >
         <n-tab-pane
           v-for="tab in tabs"
           :key="tab.name"
@@ -754,6 +763,13 @@ function commitSection() {
 
 .groups :deep(.n-tabs-pane-wrapper) {
   padding-top: 4px;
+}
+
+/* The tab colours change at once: WebKitGTK, which the Neutralino window draws with on Linux, could
+   leave a faded colour on the tab just left, so another tab than the active one read as highlighted. */
+.groups :deep(.n-tabs-tab),
+.groups :deep(.n-tabs-tab__label) {
+  transition: none;
 }
 
 .calculated-caption {
