@@ -72,14 +72,16 @@ Build this tree for the scenarios:
      cable glands and the blanking plates;
    - none says «купувати окремо».
 2. Mark «PE-шина» «купувати окремо». Expected: its row ends with «· купувати окремо».
-3. On «Квартира» mark «Реле напруги» and «ОПН» «встановлювати». Expected: «N-шина загальна» gains
-   2 terminals and «PE-шина» 1.
+3. On «Квартира» mark «Реле напруги» and «ОПН» «встановлювати». Expected, with «Фазність вводу» of
+   «Ввід» at 1ф as Q3 step 4 left it: «N-шина загальна» gains 2 terminals and «PE-шина» 1. With 3ф
+   «Квартира» is three-phase for «Бойлер», its relay is three single-phase relays, and «N-шина
+   загальна» gains 4 (FR-014).
 
 ## Q5 — Recalculation and the file
 
 1. In «Довідники» → «Ширина за полюсністю» set «1P» to 2 modules. Back in «Дерево», expected:
    - the enclosure of «Квартира» follows at once;
-   - the project is not marked as changed by this alone.
+   - the project is marked as changed: the new enclosure is written into «Квартира» and goes into the file on save.
 2. Save, close and reopen the project. Expected: the same results.
 
 ## Automated coverage
@@ -90,4 +92,4 @@ Build this tree for the scenarios:
 | Q2 | `panelCalculation.test.js` — grouping, ⌈n ÷ max⌉, numbering, 4P with a three-phase line |
 | Q3 | `tests/unit/engine/phaseBalance.test.js` — first pass, improvement, local optimum, starting sums, determinism; `panelCalculation.test.js` — three-phase lines, sub-panel load, group RCD on one phase, three-phase sub-panel sums, a panel's own phases |
 | Q4 | `panelCalculation.test.js` — every accessory formula; component — the mark suffix |
-| Q5 | `tests/unit/stores/tree.test.js` — results follow edits, undo and table edits without a history step or dirty mark; `tests/unit/services/projectFile.test.js` — the results round trip; `tests/unit/performance/tree500.test.js` — the 500-node fixture in under 500 ms |
+| Q5 | `tests/unit/stores/tree.test.js` — results follow edits, undo and table edits, a table edit with no history step; `tests/unit/stores/project.test.js` — a table edit marks the project changed; `tests/unit/services/projectFile.test.js` — the results round trip; `tests/unit/performance/tree500.test.js` — the 500-node fixture in under 500 ms |

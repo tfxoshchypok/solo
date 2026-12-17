@@ -2,7 +2,7 @@
 
 The calculation adds two inputs: the project property «Групування ліній під ПЗВ» (FR-021) and a
 panel's own «Фазність вводу» (FR-023). Everything else it reads exists after feature 003. This file describes the results, the typical values and the
-`calculated` objects of the project file.
+`calculated` entries a node keeps and the file stores.
 
 ## Inputs, as read
 
@@ -109,17 +109,36 @@ What the tree store's `results` holds:
 A consumer directly under the entry is no line of a panel. It has no line result, and its fields stay
 empty.
 
-## The `calculated` objects in the project file
+Next to it, the store's `calculation` holds the value each calculated field gets now,
+`{ [nodeId]: { [field]: value | null } }` (`autoValues`), in the shapes of the table below.
 
-The file stores the same results, written at save time (research R2):
+## The `calculated` entries of a node
 
-| Node | Key | Value |
+Each panel and consumer keeps its calculated fields in `calculated`, and the file stores them as they
+are (research R1, R2):
+
+```js
+// enclosure, groupRcd, phase
+{ value, fixed: boolean } | null
+// deviceComposition, accessoryQuantities: fixed row by row
+{ value, fixed: boolean, own?: { [row: string]: number | null } } | null
+```
+
+- `fixed: false` — the calculation's value; each change that moves it writes the new one (FR-019).
+- `fixed: true` — fixed by hand or with «Зафіксувати»; nothing changes it by itself.
+- `own` — the rows of a list fixed by hand, by row name; the other rows follow the calculation, and
+  `value` stays the calculation's. A composition row is named by its device: kind, pole count, incoming
+  device name and group RCD setting. `own` at 0 removes a row the calculation gives; `own` of a device
+  it does not give adds a row. An accessory row is named by its path in the quantities, such as `peBar`
+  or `groupNeutralBars.0`. An entry with `fixed: true` and no `own` fixes every row it holds.
+
+| Node | Key | `value` |
 |---|---|---|
 | panel | `enclosure` | `{ rowModularity, rowCount }` or `null` |
-| panel | `deviceComposition` | `Device[]` or `null` |
+| panel | `deviceComposition` | rows `{ kind, poles, name, groupRcd: { rcdType, leakageMa } \| null, quantity }`, one per device as named above, or `null` |
 | panel | `accessoryQuantities` | the `accessories` object above, or `null` |
 | panel | `groupRcd`, `phase` | its line result when it is a sub-panel, else `null` |
 | consumer | `groupRcd`, `phase` | its line result, or `null` |
 
-`null` stays valid for every key, as a new node and every file written before this feature have it.
-`schemaVersion` stays 1.
+`null` stays valid for every key, as a new node and every file written before this feature have it;
+it is filled from the calculation on load and on save (research R2). `schemaVersion` stays 1.

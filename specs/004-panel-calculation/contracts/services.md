@@ -54,8 +54,6 @@ balancePhases(loads, start = [0, 0, 0])   // loads: whole watts of the items in 
 
 ```js
 enclosureText(enclosure)                    // '13 × 2' | ''
-devicesText(devices)                        // multi-line, research R10
-accessoriesText(accessories, buySeparately) // multi-line, with «· купувати окремо»
 groupRcdText(groupRcd)                      // 'ПЗВ 2 · A 30 мА' | ''
 phaseText(phase)                            // 'L1' | 'L1 L2 L3' | ''
 ```

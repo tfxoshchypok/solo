@@ -7,36 +7,7 @@ export function enclosureText(enclosure) {
   return enclosure ? `${enclosure.rowModularity} × ${enclosure.rowCount}` : ''
 }
 
-const deviceLabel = ({ kind, poles }) => `${DEVICE_LABELS[kind]} ${poles}`
 const rcdSetting = ({ rcdType, leakageMa }) => `${rcdType} ${leakageMa} мА`
-
-/**
- * One row per kind of device and pole count with its quantity, the incoming ones without. A line's
- * breaker and RCD are one row, «Автомат 1P + ПЗВ 2P», as the pair belongs to that line. A group RCD's
- * row also names its type and leakage, «Групове ПЗВ 2P · A 30 мА».
- */
-export function devicesText(devices) {
-  const rcdOfLine = new Map(
-    devices.filter(({ kind }) => kind === 'rcd').map((device) => [device.lineIds[0], device]),
-  )
-  const incoming = []
-  const counts = new Map()
-  for (const device of devices) {
-    if (device.kind === 'incomingBreaker') incoming.push(deviceLabel(device))
-    else if (device.kind === 'incomingDevice') incoming.push(device.name)
-    else if (device.kind !== 'rcd') {
-      const rcd = device.kind === 'breaker' && rcdOfLine.get(device.lineIds[0])
-      const label =
-        device.kind === 'groupRcd'
-          ? `${deviceLabel(device)} · ${rcdSetting(device.groupRcd)}`
-          : rcd
-            ? `${deviceLabel(device)} + ${deviceLabel(rcd)}`
-            : deviceLabel(device)
-      counts.set(label, (counts.get(label) ?? 0) + 1)
-    }
-  }
-  return [...incoming, ...[...counts].map(([label, count]) => `${label} × ${count}`)].join('\n')
-}
 
 const TERMINALS = ['клема', 'клеми', 'клем']
 const MODULES = ['модуль', 'модулі', 'модулів']
@@ -48,37 +19,6 @@ function counted(count, [one, few, many]) {
   if (units === 1 && tens !== 11) return one
   if (units >= 2 && units <= 4 && (tens < 12 || tens > 14)) return few
   return many
-}
-
-const withTerminals = (numbers) => {
-  const last = numbers.at(-1)
-  const list = numbers.length > 1 ? `${numbers.slice(0, -1).join(', ')} і ${last}` : `${last}`
-  return `${list} ${counted(last, TERMINALS)}`
-}
-
-/** Each accessory's quantity as its row reads it, or `null` for a row left out (research R10). */
-const QUANTITY_TEXT = {
-  enclosure: (count) => `${count}`,
-  groupNeutralBars: (bars) => (bars.length ? `${bars.length} (${withTerminals(bars)})` : null),
-  commonNeutralBar: (terminals) => `1 (${withTerminals([terminals])})`,
-  peBar: (terminals) => `1 (${withTerminals([terminals])})`,
-  cableGlands: (count) => `${count}`,
-  blankingPlates: (modules) =>
-    modules === null ? '— (корпус не підібрано)' : `${modules} ${counted(modules, MODULES)}`,
-}
-
-/**
- * One row per accessory with its quantity, ending with «· купувати окремо» when the panel's matching
- * mark is set (004/FR-014, 004/FR-015).
- */
-export function accessoriesText(accessories, buySeparately) {
-  const rows = []
-  for (const { key, label, mark } of ACCESSORY_TEXT) {
-    const quantity = QUANTITY_TEXT[key](accessories[key])
-    if (quantity === null) continue
-    rows.push(`${label}: ${quantity}${mark && buySeparately[mark] ? ' · купувати окремо' : ''}`)
-  }
-  return rows.join('\n')
 }
 
 /** `ПЗВ 2 · A 30 мА`, or empty for a line under no group RCD (research R10). */

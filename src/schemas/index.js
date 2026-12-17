@@ -114,9 +114,10 @@ export const BuySeparatelySchema = v.object({
   blankingPlates: v.boolean(),
 })
 
-// The calculated fields (004/FR-019, 004/FR-020). Each is `null` while it follows the calculation in
-// memory, or holds a value with `fixed`: `true` when the electrician fixed it, so nothing changes it by
-// itself; `false` for the calculation's value written into the file at save time.
+// The calculated fields (004/FR-019, 004/FR-020). Each holds a value with `fixed`: `true` when the
+// electrician fixed it, so nothing changes it by itself; `false` for the calculation's value, written
+// again by each change that moves it. `null` in a new node and in a file written before the
+// calculation, until the calculation fills it.
 const GroupRcdValueSchema = v.object({
   number: v.pipe(v.number(), v.integer(), v.minValue(1)),
   rcdType: v.string(),

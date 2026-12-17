@@ -3,50 +3,67 @@
 Decisions for `specs/004-panel-calculation/spec.md`. Each entry gives the decision, why, and what else
 was weighed. Code references are `file:line` at commit `065b6f8`.
 
-## R1 — Results are derived, never written into the tree
+## R1 — The calculation is derived; the values not fixed are written into the tree
 
-**Decision**: The results are a `computed` of the tree store, calculated from `nodes`, `rootId` and the
-reference store's `tables`. Nothing writes them into `nodes`. The inspector reads them from the store.
+Revised after the clarifications of 2026-11-20 and 2026-11-22 (FR-019, FR-020). References in this
+entry are at commit `b6cb65b`.
 
-**Rationale**:
-- Any new `tree.nodes` object marks the project dirty and schedules an autosave: the watch at
-  `src/stores/project.js:86-96` compares the reference only. A write through `apply()`
-  (`src/modules/tree/stores/tree.js:133-136`) would also add an undo step for every recalculation. The
-  spec's assumption *Results not an edit of their own* rules both out.
-- A `computed` follows every input of FR-001 by itself (FR-019). The tree is replaced whole on every
-  edit, and the reference store replaces `tables` whole on every table edit (`shallowRef`,
-  `src/modules/reference/stores/referenceTables.js:26`).
-- Undo restores an older `nodes`, and the `computed` gives that state's results (spec edge case *Undo*).
-
-**Alternatives considered**:
-- Writing results into `nodes` with a setter that bypasses history: still marks the project dirty, and
-  would need a second path past the dirty watch.
-- A watch that writes on change: the same problem, plus a second state to keep in step.
-
-## R2 — The file holds the results written at save time
-
-**Decision**: `snapshot()` in `src/stores/project.js:74` overlays the current results on each node's
-`calculated` before `denormalize`. The overlay is a pure function in the tree engine. On load, the
-`calculated` values in a file are read and validated, but nothing displays them: the store calculates
-again from the loaded tree.
+**Decision**: The calculation stays a `computed` of the tree store: `results` from `nodes`, `rootId` and
+the reference store's `tables`, and `calculation`, the value each calculated field gets
+(`src/modules/tree/stores/tree.js:91-96`). Each panel and consumer keeps its calculated fields in
+`node.calculated`, one entry `{ value, fixed }` a field (`data-model.md`). After every change, `check()`
+(`src/modules/tree/stores/tree.js:139`) writes the calculation's value into each entry not fixed and
+flags each fixed entry the change moved away from; the flagged ones wait in `proposals` for «Прийняти»
+or «Залишити».
 
 **Rationale**:
-- FR-020 asks the file to hold the results. Save, autosave and recovery all write through `snapshot()`
-  (`src/stores/project.js:93,206,280`), so one change covers all three.
-- The services import only `src/schemas/index.js`, so the overlay cannot live in
-  `ProjectFileService`. The project store already holds both stores.
-- A file whose tables changed since it was saved still opens with results that belong to the current
-  inputs (FR-019).
+- FR-019 keeps a value the electrician fixed, so the tree has to hold it. FR-020 opens a file with
+  every value as saved, nothing calculated again, so the tree holds the automatic values too.
+- An edit of the tree writes the automatic values inside `apply()`
+  (`src/modules/tree/stores/tree.js:328-340`), in the same undo step as the edit. Undo brings back a
+  `nodes` that already holds that state's values.
+- An edit of «Довідники» writes them through `writeUpdates()`
+  (`src/modules/tree/stores/tree.js:174-182`), with no undo step: the table edit is not in the tree's
+  history. The new `nodes` marks the project as changed (`src/stores/project.js:89-97`), since its file
+  now holds other values.
+- A fixed value is proposed only when a change moves the calculation's value (`checkedValues`,
+  `src/modules/tree/stores/tree.js:116`), so a value kept with «Залишити» is not asked about again on
+  the next edit.
+
+**Alternatives considered**: Results only in memory, never written into `nodes` — the first decision
+of this entry, at `065b6f8`. It cannot keep a fixed value, and a file would open with the values
+calculated again, against FR-020.
+
+## R2 — The file holds every calculated value as the project holds it
+
+Revised with R1; references at commit `b6cb65b`.
+
+**Decision**: `snapshot()` (`src/stores/project.js:78-86`) writes `nodes` through `withAutoValues`
+(`src/modules/tree/engine/panelCalculation.js:429`), which only fills a calculated field still `null`
+with the calculation's value, marked not fixed. On load, `setTree()`
+(`src/modules/tree/stores/tree.js:284`) shows every value as saved and calculates only the fields the
+file leaves empty; the next change moves the values not fixed (FR-020).
+
+**Rationale**:
+- Save, autosave and recovery all write through `snapshot()`, so one change covers all three.
+- The services import only `src/schemas/index.js`, so the fill cannot live in `ProjectFileService`.
+  The project store already holds both stores.
+- A file written before this feature, its `calculated` all `null`, opens with the calculation's values.
+- A file whose tables changed since it was saved opens as saved. «Перевірити розрахунок» shows, on
+  request, the fixed values the calculation now gives otherwise.
 
 **Schema**:
-- The `calculated` schemas at `src/schemas/index.js:116-127` accept `null` only, and a non-null value
-  now fails the load. They widen to accept `null` or the shapes in `data-model.md`.
+- Each `calculated` key is `null` or an entry `{ value, fixed }`; the two lists add `own`, the rows
+  fixed by hand (`src/schemas/index.js:117-175`, shapes in `data-model.md`).
 - `schemaVersion` stays 1, as before any test release.
 - `scripts/emit-project-schema.mjs` writes to `specs/004-panel-calculation/contracts/project-file.schema.json`.
   The drift test `tests/unit/contracts/projectSchema.test.js` follows that path.
 
-**Alternatives considered**: Writing only display strings — rejected. The panel editor that comes next
-needs the devices one by one, with their lines.
+**Alternatives considered**:
+- Writing only display strings — rejected: a fixed value is compared with the calculation's, so the
+  file holds the values themselves.
+- Writing the device list with each device's lines — rejected: the composition is fixed row by row,
+  device, pole count and quantity (FR-019). Each device's lines stay in `results`, in memory.
 
 ## R3 — Where the code lives
 
@@ -188,29 +205,37 @@ when a line is added at the end.
 
 ## R10 — How the results read
 
-**Decision**: The inspector's fields show:
+Revised with R1; references at commit `b6cb65b`, under `src/modules/tree/`.
 
-| Field | Text |
-|---|---|
-| Корпус | `13 × 2`; empty when no enclosure fits |
-| Склад апаратів | one row per kind and pole count with its quantity — `Ввідний автомат 1P+N`, `Реле напруги`, `Автомат 1P+N × 5`, `Диф 1P+N × 2`, `Автомат 1P + ПЗВ 2P × 1`, `Групове ПЗВ 2P · A 30 мА × 2`, `Селективне ПЗВ 2P × 1` |
-| Кількість комплектуючих | one row per accessory — `Корпус: 1`, `N-шина групового ПЗВ: 2 (5 і 3 клеми)`, `N-шина загальна: 1 (6 клем)`, `PE-шина: 1 (10 клем)`, `Кабельні вводи: 10`, `Заглушки: 5 модулів`; no group RCD N-bar row in a panel without group RCDs; `Заглушки: — (корпус не підібрано)` when no enclosure fits; each row ends with `· купувати окремо` when its mark is set |
-| Групове ПЗВ | `ПЗВ 2 · A 30 мА`; empty when the line has none |
-| Фаза | `L1`, `L2`, `L3` or `L1 L2 L3`; empty with a single-phase supply |
+**Decision**: The calculated fields sit in the inspector's «Розрахунок» tab, and each one is edited
+in place. A field's label carries the tag «розрахунок» while nothing in it is fixed, and
+«≠ розрахунок» when a fixed value or a fixed row differs from the calculation's
+(`components/NodeInspector.vue:641-650`).
 
-The two list fields become a disabled `NInput` of `type="textarea"` with `autosize`. The other three
-stay single-line.
+| Field | Control | Reads |
+|---|---|---|
+| Корпус | `NSelect` of the rows of «Типорозміри корпусів» (`components/CalculatedValueEditor.vue:100-108`) | `13 × 2`; «не підібрано» when no enclosure fits |
+| Склад апаратів | a grid «Апарат \| Полюсність \| Кількість», rows added and removed by hand (`components/DeviceCompositionTable.vue:91-163`) | one row per device and pole count — `Автомат 1P`, `Групове ПЗВ 2P · A 30 мА`, `Реле напруги` with a quantity; a row that follows the calculation is greyed |
+| Кількість комплектуючих | one `NInputNumber` a row between its label and unit (`components/NodeInspector.vue:661-693`) | a row per accessory, as `accessoryItems` gives it (`engine/calculationText.js:105`); no group RCD N-bar row in a panel without group RCDs; the blanking plates empty, with the unit «(корпус не підібрано)», when no enclosure fits; `· купувати окремо` after the unit when its mark is set |
+| Групове ПЗВ | `NSelect` of the panel's group RCDs and «без» | `ПЗВ 2 · A 30 мА` |
+| Фаза | `NSelect` | `L1`, `L2`, `L3` or `L1 L2 L3`; empty with a single-phase supply |
+
+A fixed value has a «Скинути до розрахунку» button beside it; each fixed row of a list has its own.
 
 **Rationale**:
-- This is the spec's assumption *Results shown as text*.
-- A breaker and an RCD of one line are one row, «Автомат … + ПЗВ …». The pair belongs to one line, and
-  the source document names it so.
+- FR-019 fixes a value by choosing it by hand, with the same fields the proposals window uses for the
+  calculation's value, so each field is a control.
+- The composition is fixed row by row (FR-019), so a breaker and the RCD of the same line are two rows,
+  each with its own quantity.
 - The «Корпус» accessory is the enclosure itself, counted once, «завжди» (source document line 116).
   It has no mark.
 - **Empty quantities** (electrician agent, 2026-11-15). A row of zero group RCD N-bars is left out:
   nobody writes a zero on a purchase list. The blanking plates row stays when no enclosure fits, with a
   dash and the reason: the electrician still needs plates for the enclosure chosen by hand, and a
   hidden row is forgotten, leaving open gaps in the cover.
+
+**Alternatives considered**: Disabled text fields, `NInput` of `type="textarea"` for the two lists —
+the first decision of this entry, at `065b6f8`. A value could not be fixed in them.
 
 ## R11 — Performance
 

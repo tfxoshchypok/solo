@@ -461,17 +461,19 @@ calculated with:
 
 ## Assumptions
 
-- **Results shown as text**: forced by FR-018 — the fields of feature 003 must show the results in some
-  form. The enclosure reads as «13 × 2»; the device composition lists each kind of device with its pole
-  count and quantity, such as «Автомат 1P+N × 5»; the accessory quantities list each accessory with its
-  number and terminals and its mark; the group RCD reads as its number in the panel with its type and
-  setting, such as «ПЗВ 2 · A 30 мА»; the phase reads as «L1», «L2», «L3» or «L1 L2 L3».
+- **Results shown in fields to choose in**: forced by FR-018 and FR-019 — a value is fixed by choosing
+  it in its field, so each field shows the value in the form it is chosen in. The enclosure reads as
+  «13 × 2»; the device composition is a table of device, pole count and quantity, such as «Автомат
+  1P+N» and 5; the accessory quantities list each accessory with its number, its unit and its mark;
+  the group RCD reads as its number in the panel with its type and setting, such as «ПЗВ 2 · A 30 мА»;
+  the phase reads as «L1», «L2», «L3» or «L1 L2 L3».
 - **RCD of a line 2P or 4P**: forced by FR-005, whose «автомат + ПЗВ» needs a pole count for the RCD.
   The source document gives one only for group RCDs (line 99); the same is taken, an RCD always
   switching the neutral.
-- **Results not an edit of their own**: forced by FR-019 — a result changes with every input change. It
-  is part of the change that caused it: it is no undo step of its own and does not by itself mark the
-  project as changed.
+- **Results not an edit of their own**: forced by FR-019 and FR-020 — an automatic value changes with
+  every input change. It is part of the change that caused it: an edit of the tree and the values it
+  moves are one undo step. An edit of «Довідники» is no undo step of the tree, but the automatic values
+  it moves are the project's, so the project is marked as changed.
 - **A missing device width uses the shipped one**: forced by FR-011 together with the typical values
   the user chose for empty inputs. When the device widths table has no row for a pole count, the
   shipped width of that pole count is used; an incoming device with an empty width counts the shipped

@@ -416,13 +416,13 @@ The user runs quickstart Q5.
 
 ## Phase 7: Polish and cross-cutting
 
-- [ ] T031 [P] In `tests/unit/performance/tree500.test.js`, set the fixture's supply to three-phase and
+- [X] T031 [P] In `tests/unit/performance/tree500.test.js`, set the fixture's supply to three-phase and
   check that `calculateProject` over it ends under 500 ms (004/SC-002).
-- [ ] T032 [P] Update `README.md`:
+- [X] T032 [P] Update `README.md`:
   - **«Структура».** Add the four new files.
   - **Spec links.** Add `specs/004-panel-calculation/`.
   - **«Що редактор не робить».** Propose new wording to the user, and apply it after their approval.
-- [ ] T033 Run the final checks: `npx vitest run`, `npx eslint .` and `npm run build`. The user walks
+- [X] T033 Run the final checks: `npx vitest run`, `npx eslint .` and `npm run build`. The user walks
   quickstart Q1–Q5 in `npm run neu:dev`. 004/SC-004 is met when the tests that check the source
   document's criteria are green:
   - criteria 2, 3 and 13 — T002;

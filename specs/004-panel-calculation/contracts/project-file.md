@@ -6,42 +6,55 @@ Changes against `specs/003-panel-properties/contracts/project-file.md`. `schemaV
 
 The new project property `useGroupRcds` (boolean or `null`) in `projectProperties` and in a panel's
 own values; the new panel field `feedPhases` (`1`, `3` or `null`, research R15); and the values inside
-`calculated`. A file written by this feature holds the results of
-`data-model.md` — *The `calculated` objects in the project file* — for every panel, consumer and
-sub-panel. The values were current when the file was written.
+`calculated`. Each key of `calculated` holds an entry of `data-model.md` — *The `calculated` entries of
+a node* — as the project holds it: the calculation's value marked `fixed: false`, or a value the
+electrician fixed marked `fixed: true`, and for the two lists the rows fixed by hand in `own`.
+
+A panel whose cable glands were set by hand to 4, everything else as calculated:
 
 ```json
 {
   "id": "n-kitchen",
   "kind": "panel",
+  "feedPhases": null,
   "calculated": {
-    "enclosure": { "rowModularity": 12, "rowCount": 1 },
-    "deviceComposition": [
-      { "kind": "incomingBreaker", "poles": "1P", "modules": 1, "lineIds": [], "name": null, "groupRcd": null },
-      { "kind": "breaker", "poles": "1P", "modules": 1, "lineIds": ["n-c1"], "name": null, "groupRcd": null },
-      { "kind": "groupRcd", "poles": "2P", "modules": 2, "lineIds": ["n-c1"], "name": null,
-        "groupRcd": { "number": 1, "rcdType": "A", "leakageMa": 30 } }
-    ],
-    "accessoryQuantities": {
-      "enclosure": 1, "groupNeutralBars": [2], "commonNeutralBar": 2, "peBar": 2,
-      "cableGlands": 2, "blankingPlates": 8
+    "enclosure": { "value": { "rowModularity": 12, "rowCount": 1 }, "fixed": false },
+    "deviceComposition": {
+      "value": [
+        { "kind": "incomingBreaker", "poles": "1P", "name": null, "groupRcd": null, "quantity": 1 },
+        { "kind": "breaker", "poles": "1P", "name": null, "groupRcd": null, "quantity": 1 },
+        { "kind": "groupRcd", "poles": "2P", "name": null,
+          "groupRcd": { "rcdType": "A", "leakageMa": 30 }, "quantity": 1 }
+      ],
+      "fixed": false
     },
-    "groupRcd": null,
-    "phase": null
+    "accessoryQuantities": {
+      "value": {
+        "enclosure": 1, "groupNeutralBars": [2], "commonNeutralBar": 2, "peBar": 2,
+        "cableGlands": 2, "blankingPlates": 8
+      },
+      "fixed": false,
+      "own": { "cableGlands": 4 }
+    },
+    "groupRcd": { "value": null, "fixed": false },
+    "phase": { "value": null, "fixed": false }
   }
 }
 ```
 
 ```json
 { "id": "n-c1", "kind": "consumer",
-  "calculated": { "groupRcd": { "number": 1, "rcdType": "A", "leakageMa": 30 }, "phase": ["L2"] } }
+  "calculated": {
+    "groupRcd": { "value": { "number": 1, "rcdType": "A", "leakageMa": 30 }, "fixed": false },
+    "phase": { "value": null, "fixed": false } } }
 ```
 
 ## Reading
 
-- `null` stays valid in every `calculated` key and in `feedPhases`.
-- The values read are validated and kept, but not shown. The store calculates again from the opened
-  tree and the local tables (research R2).
+- `null` stays valid in every `calculated` key and in `feedPhases`, as a new node and every file
+  written before this feature have it.
+- Opening shows every value as saved, with nothing calculated again; only a `null` key is filled from
+  the calculation. The next change moves the values not fixed (FR-020, research R2).
 
 ## Machine form
 

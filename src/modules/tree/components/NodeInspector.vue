@@ -308,6 +308,9 @@ const TABS = {
     { name: 'calculated', label: 'Розрахунок' },
   ],
 }
+/** A panel's four labels take 433 px in 14 px Noto Sans, near the 455 px the inspector leaves them;
+ * at 13 px with the 12 px gap of the .groups styles they keep to one row. */
+const TABS_THEME = { tabFontSizeSmall: '13px' }
 const tabs = computed(() => TABS[node.value?.kind] ?? [])
 const chosenTab = ref(null)
 const activeTab = computed({
@@ -412,12 +415,14 @@ function commitSection() {
       </div>
 
       <!-- Built anew for each kind of node: the line under the active tab is placed when the tab changes,
-           and a panel's «Розрахунок» is another tab than a consumer's though the name is the same. -->
+           and a panel's «Розрахунок» is another tab than a consumer's though the name is the same.
+           Tabs that do not fit the inspector width wrap onto another row (the .groups styles). -->
       <n-tabs
         :key="node.kind"
         v-model:value="activeTab"
         type="line"
         size="small"
+        :theme-overrides="TABS_THEME"
         class="groups"
         data-groups
       >
@@ -770,6 +775,30 @@ function commitSection() {
 .groups :deep(.n-tabs-tab),
 .groups :deep(.n-tabs-tab__label) {
   transition: none;
+}
+
+/* Tabs that do not fit wrap onto another row rather than scroll out of sight. The gap is a column gap,
+   so a wrapped row starts at the left edge. Naive UI draws the active line as one bar under the whole
+   tab block, which would stand under the wrong row, so the active tab underlines itself in its own
+   text colour, the theme's primary colour as the bar's. `.n-tabs` outweighs Naive UI's own
+   `.n-tabs.n-tabs--top > .n-tabs-nav …` rules. */
+.groups.n-tabs :deep(.n-tabs-nav .n-tabs-nav-scroll-content) {
+  width: 100%;
+}
+
+.groups.n-tabs :deep(.n-tabs-nav .n-tabs-wrapper) {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+}
+
+.groups.n-tabs :deep(.n-tabs-nav .n-tabs-tab-pad),
+.groups.n-tabs :deep(.n-tabs-nav .n-tabs-bar) {
+  display: none;
+}
+
+.groups.n-tabs :deep(.n-tabs-nav .n-tabs-tab--active) {
+  box-shadow: inset 0 -2px 0 currentColor;
 }
 
 .calculated-caption {

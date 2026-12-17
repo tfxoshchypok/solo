@@ -9,6 +9,8 @@ import { setFs, MemoryFs } from '@/services/fs/index.js'
 import { useTreeStore } from '@/modules/tree/stores/tree.js'
 import { useProjectStore } from '@/stores/project.js'
 import { ProjectFileService, normalize } from '@/services/ProjectFileService.js'
+import { ReferenceTablesFileService } from '@/services/ReferenceTablesFileService.js'
+import { calculateProject } from '@/modules/tree/engine/panelCalculation.js'
 
 const FIXTURE = 'tests/fixtures/tree-500.eltree.json'
 const PATH = '/home/user/багатоповерхівка.eltree.json'
@@ -120,5 +122,23 @@ describe('navigating 500 nodes stays responsive (SC-006, quickstart V4)', () => 
     const { elapsed } = ms(() => tree.move('n-f1r1', 'n-f6', 0))
     expect(tree.nodes['n-f1r1'].parentId).toBe('n-f6')
     expect(elapsed).toBeLessThan(50)
+  })
+})
+
+describe('the panel calculation keeps up with 500 nodes (004/SC-002)', () => {
+  it('calculates every panel of the fixture, with a three-phase supply, under 500 ms', async () => {
+    const { project } = await ProjectFileService.load(PATH)
+    const { nodes, rootId } = normalize(project)
+    const root = nodes[rootId]
+    const threePhase = {
+      ...nodes,
+      [rootId]: { ...root, projectProperties: { ...root.projectProperties, supplyPhases: 3 } },
+    }
+
+    const tables = ReferenceTablesFileService.loadBuiltin()
+
+    const { elapsed, result } = ms(() => calculateProject(threePhase, rootId, tables))
+    expect(Object.keys(result.panels)).toHaveLength(30)
+    expect(elapsed).toBeLessThan(500)
   })
 })

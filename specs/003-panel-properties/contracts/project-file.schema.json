@@ -104,16 +104,6 @@
                       }
                     ]
                   },
-                  "useGroupRcds": {
-                    "anyOf": [
-                      {
-                        "type": "boolean"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
                   "maxLinesPerGroupRcd": {
                     "anyOf": [
                       {
@@ -150,7 +140,6 @@
                   "supplyPhases",
                   "moduleReservePct",
                   "separateRcdMode",
-                  "useGroupRcds",
                   "maxLinesPerGroupRcd",
                   "neutralBreak",
                   "selectiveFeederRcd"
@@ -205,20 +194,6 @@
                 ],
                 "type": "string"
               },
-              "feedPhases": {
-                "anyOf": [
-                  {
-                    "enum": [
-                      1,
-                      3
-                    ],
-                    "type": "number"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
               "overrides": {
                 "type": "object",
                 "properties": {
@@ -241,16 +216,6 @@
                           "mcbRcd"
                         ],
                         "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "useGroupRcds": {
-                    "anyOf": [
-                      {
-                        "type": "boolean"
                       },
                       {
                         "type": "null"
@@ -292,7 +257,6 @@
                 "required": [
                   "moduleReservePct",
                   "separateRcdMode",
-                  "useGroupRcds",
                   "maxLinesPerGroupRcd",
                   "neutralBreak",
                   "selectiveFeederRcd"
@@ -378,320 +342,19 @@
                 "type": "object",
                 "properties": {
                   "enclosure": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "value": {
-                            "anyOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "rowModularity": {
-                                    "type": "number"
-                                  },
-                                  "rowCount": {
-                                    "type": "number"
-                                  }
-                                },
-                                "required": [
-                                  "rowModularity",
-                                  "rowCount"
-                                ]
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "fixed": {
-                            "type": "boolean"
-                          }
-                        },
-                        "required": [
-                          "value",
-                          "fixed"
-                        ]
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": "null"
                   },
                   "deviceComposition": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "value": {
-                            "anyOf": [
-                              {
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "kind": {
-                                      "enum": [
-                                        "incomingBreaker",
-                                        "incomingDevice",
-                                        "breaker",
-                                        "rcbo",
-                                        "rcd",
-                                        "selectiveRcd",
-                                        "groupRcd"
-                                      ],
-                                      "type": "string"
-                                    },
-                                    "poles": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string"
-                                        },
-                                        {
-                                          "type": "null"
-                                        }
-                                      ]
-                                    },
-                                    "name": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string"
-                                        },
-                                        {
-                                          "type": "null"
-                                        }
-                                      ]
-                                    },
-                                    "groupRcd": {
-                                      "anyOf": [
-                                        {
-                                          "type": "object",
-                                          "properties": {
-                                            "rcdType": {
-                                              "type": "string"
-                                            },
-                                            "leakageMa": {
-                                              "type": "number"
-                                            }
-                                          },
-                                          "required": [
-                                            "rcdType",
-                                            "leakageMa"
-                                          ]
-                                        },
-                                        {
-                                          "type": "null"
-                                        }
-                                      ]
-                                    },
-                                    "quantity": {
-                                      "type": "integer",
-                                      "minimum": 1
-                                    }
-                                  },
-                                  "required": [
-                                    "kind",
-                                    "poles",
-                                    "name",
-                                    "groupRcd",
-                                    "quantity"
-                                  ]
-                                }
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "fixed": {
-                            "type": "boolean"
-                          },
-                          "own": {
-                            "type": "object",
-                            "propertyNames": {
-                              "type": "string"
-                            },
-                            "additionalProperties": {
-                              "type": "integer",
-                              "minimum": 0
-                            }
-                          }
-                        },
-                        "required": [
-                          "value",
-                          "fixed"
-                        ]
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": "null"
                   },
                   "accessoryQuantities": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "value": {
-                            "anyOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "enclosure": {
-                                    "type": "number"
-                                  },
-                                  "groupNeutralBars": {
-                                    "type": "array",
-                                    "items": {
-                                      "type": "number"
-                                    }
-                                  },
-                                  "commonNeutralBar": {
-                                    "type": "number"
-                                  },
-                                  "peBar": {
-                                    "type": "number"
-                                  },
-                                  "cableGlands": {
-                                    "type": "number"
-                                  },
-                                  "blankingPlates": {
-                                    "anyOf": [
-                                      {
-                                        "type": "number"
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": [
-                                  "enclosure",
-                                  "groupNeutralBars",
-                                  "commonNeutralBar",
-                                  "peBar",
-                                  "cableGlands",
-                                  "blankingPlates"
-                                ]
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "fixed": {
-                            "type": "boolean"
-                          },
-                          "own": {
-                            "type": "object",
-                            "propertyNames": {
-                              "type": "string"
-                            },
-                            "additionalProperties": {
-                              "anyOf": [
-                                {
-                                  "type": "number"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            }
-                          }
-                        },
-                        "required": [
-                          "value",
-                          "fixed"
-                        ]
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": "null"
                   },
                   "groupRcd": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "value": {
-                            "anyOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "number": {
-                                    "type": "integer",
-                                    "minimum": 1
-                                  },
-                                  "rcdType": {
-                                    "type": "string"
-                                  },
-                                  "leakageMa": {
-                                    "type": "number"
-                                  }
-                                },
-                                "required": [
-                                  "number",
-                                  "rcdType",
-                                  "leakageMa"
-                                ]
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "fixed": {
-                            "type": "boolean"
-                          }
-                        },
-                        "required": [
-                          "value",
-                          "fixed"
-                        ]
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": "null"
                   },
                   "phase": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "value": {
-                            "anyOf": [
-                              {
-                                "type": "array",
-                                "items": {
-                                  "enum": [
-                                    "L1",
-                                    "L2",
-                                    "L3"
-                                  ],
-                                  "type": "string"
-                                }
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "fixed": {
-                            "type": "boolean"
-                          }
-                        },
-                        "required": [
-                          "value",
-                          "fixed"
-                        ]
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": "null"
                   }
                 },
                 "required": [
@@ -710,7 +373,6 @@
               "parentId",
               "childIds",
               "childrenKind",
-              "feedPhases",
               "overrides",
               "incomingDevices",
               "buySeparately",
@@ -937,87 +599,10 @@
                 "type": "object",
                 "properties": {
                   "groupRcd": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "value": {
-                            "anyOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "number": {
-                                    "type": "integer",
-                                    "minimum": 1
-                                  },
-                                  "rcdType": {
-                                    "type": "string"
-                                  },
-                                  "leakageMa": {
-                                    "type": "number"
-                                  }
-                                },
-                                "required": [
-                                  "number",
-                                  "rcdType",
-                                  "leakageMa"
-                                ]
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "fixed": {
-                            "type": "boolean"
-                          }
-                        },
-                        "required": [
-                          "value",
-                          "fixed"
-                        ]
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": "null"
                   },
                   "phase": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "value": {
-                            "anyOf": [
-                              {
-                                "type": "array",
-                                "items": {
-                                  "enum": [
-                                    "L1",
-                                    "L2",
-                                    "L3"
-                                  ],
-                                  "type": "string"
-                                }
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "fixed": {
-                            "type": "boolean"
-                          }
-                        },
-                        "required": [
-                          "value",
-                          "fixed"
-                        ]
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": "null"
                   }
                 },
                 "required": [
